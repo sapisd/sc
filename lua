@@ -1,4 +1,4 @@
--- S Mutasi Webhook (Delta) - mutasi + online/offline + lama online + daftar pemain + akun + verifikasi
+-- S Mutasi Webhook (Delta) - mutasi + diambil + online/offline + lama online + daftar pemain + akun + verifikasi
 local Players = game:GetService("Players")
 local Http = game:GetService("HttpService")
 local UIS = game:GetService("UserInputService")
@@ -290,7 +290,7 @@ local function valid(url)
 end
 
 local WARNA = {hijau = 0x2ECC71, biru = 0x3498DB, oranye = 0xF39C12, merah = 0xE74C3C,
-    kuning = 0xF1C40F}
+    kuning = 0xF1C40F, ungu = 0x9B59B6}
 local EMOJI = {Shiny = "✨", Wet = "💧", Bloom = "🌸", Electric = "⚡", Chocolate = "🍫",
     Gold = "🥇", Toxic = "☣️", ["Candy Cane"] = "🍬", Diamond = "💎", Rainbow = "🌈",
     Volcanic = "🌋", ["Dark Matter"] = "🌑", Frozen = "❄️", Void = "🕳️",
@@ -304,7 +304,7 @@ local function embed(judulE, isi, warna, fields)
     }
 end
 
--- Kirim pesan BARU (notif chat/layar, tes, offline, verifikasi)
+-- Kirim pesan BARU (notif chat/layar, tes, offline, verifikasi, diambil)
 local function kirim(e, teks)
     if not kirimReq then status.Text = "Executor tidak mendukung request" return false end
     local ok, res = pcall(kirimReq, {
@@ -458,6 +458,123 @@ local function rekap(per)
     return #out > 0 and table.concat(out, "\n") or "-"
 end
 
+-- ===== Item bermutasi: MUNCUL -> DIAMBIL (hitung berapa detik) =====
+local muncul = {}          -- muncul[kunci] = daftar {t, zona, area, jam}
+local itemTerakhir = {}
+
+local function teksDetik(d)
+    d = math.max(0, math.floor(d))
+    if d < 60 then return d .. " detik" end
+    return math.floor(d / 60) .. " menit " .. (d % 60) .. " detik"
+end
+
+local function rapi(s)
+    s = s:gsub("%s+", " ")
+    s = s:gsub("^%s+", "")
+    s = s:gsub("%s+$", "")
+    return s
+end
+
+-- Cari mutasi terpilih di nama item, pisahkan dari nama buahnya
+local function pisahItem(item)
+    local padded = " " .. item .. " "
+    local lowp = padded:lower()
+    for _, m in ipairs(MUTASI) do
+        if cfg.pilih[m] then
+            local s, e = lowp:find(" " .. m:lower() .. " ", 1, true)
+            if s then
+                local sisa = padded:sub(1, s) .. padded:sub(e + 1)
+                return m, rapi(sisa)
+            end
+        end
+    end
+    return nil
+end
+
+local POLA_AMBIL = {
+    "(%S+)%s+took%s+(.-)%s*[!%.]*%s*$",
+    "(%S+)%s+picked up%s+(.-)%s*[!%.]*%s*$",
+    "(%S+)%s+mengambil%s+(.-)%s*[!%.]*%s*$",
+}
+
+local function urusItem(bersih)
+    local sekarang = os.clock()
+
+    -- 1) Item muncul: "A Astral Durian appeared in Zone 15 (Celestial Palace)!"
+    local itemM, zM, areaM = bersih:match("[Aa]n?%s+(.-)%s+appeared%s+in%s+[Zz]one%s*(%d+)%s*%(?([^%)!]*)")
+    if itemM then
+        itemM = itemM:gsub("^[Aa]n?%s+", "")
+        local m = pisahItem(itemM)
+        if m then
+            local dk = "M|" .. bersih
+            if not (itemTerakhir[dk] and sekarang - itemTerakhir[dk] < 5) then
+                itemTerakhir[dk] = sekarang
+                local k = rapikan(itemM)
+                local daftar = muncul[k] or {}
+                muncul[k] = daftar
+                for i = #daftar, 1, -1 do
+                    if sekarang - daftar[i].t > 900 then table.remove(daftar, i) end
+                end
+                table.insert(daftar, {t = sekarang, zona = tonumber(zM),
+                    area = rapi(areaM or ""), jam = os.date("%H:%M:%S")})
+            end
+        end
+        return
+    end
+
+    -- 2) Item diambil: "whoop took a Astral Durian!"
+    local pengambil, itemA
+    for _, pola in ipairs(POLA_AMBIL) do
+        pengambil, itemA = bersih:match(pola)
+        if pengambil then break end
+    end
+    if not pengambil then return end
+    itemA = itemA:gsub("^[Aa]n?%s+", "")
+    local m, buah = pisahItem(itemA)
+    if not m then return end
+
+    local dk = "A|" .. bersih
+    if itemTerakhir[dk] and sekarang - itemTerakhir[dk] < 5 then return end
+    itemTerakhir[dk] = sekarang
+    if not valid(cfg.webhook) then return end
+
+    local daftar = muncul[rapikan(itemA)]
+    local e = daftar and table.remove(daftar, 1) or nil
+
+    local judulBaris = "( " .. m:upper() .. " )" .. (buah ~= "" and (" " .. buah:upper()) or "")
+    if e and e.zona then judulBaris = judulBaris .. " zona " .. e.zona end
+    local label = pengambil
+    if pengambil:lower() == player.Name:lower() then label = pengambil .. " (kamu)" end
+
+    local baris = {
+        "## ✅ SUDAH DIAMBIL",
+        "# " .. judulBaris,
+        "### 👤 " .. label .. " mengambil",
+    }
+    if e then
+        table.insert(baris, "⏱️ Diambil **" .. teksDetik(sekarang - e.t) .. "** setelah notif mutasi muncul")
+    else
+        table.insert(baris, "⏱️ Waktu muncul tidak diketahui")
+    end
+    table.insert(baris, "## -( " .. player.Name:upper() .. " )")
+
+    local fields = {}
+    if e then
+        table.insert(fields, {name = "🕐 Muncul", value = "`" .. e.jam .. "`", inline = true})
+    end
+    table.insert(fields, {name = "🕐 Diambil", value = "`" .. os.date("%H:%M:%S") .. "`", inline = true})
+    if e and e.area ~= "" then
+        table.insert(fields, {name = "📍 Lokasi", value = e.area, inline = true})
+    end
+    table.insert(fields, {name = "📝 Pesan", value = bersih:sub(1, 300), inline = false})
+    local fs = fieldServer()
+    if fs then table.insert(fields, fs) end
+
+    task.spawn(function()
+        kirim(embed("✅ Mutasi Sudah Diambil", table.concat(baris, "\n"), WARNA.ungu, fields))
+    end)
+end
+
 -- ===== Notif dari chat sistem & layar: PESAN TERPISAH, hanya yang ada "zona" =====
 local chatTerakhir = {}
 
@@ -466,6 +583,11 @@ local function dariChat(teks, pengirim, sumber)
     if pengirim and pengirim ~= "" and Players:FindFirstChild(pengirim) then return end
 
     local bersih = teks:gsub("<[^>]->", "")
+
+    -- catat item muncul / kirim notif item diambil
+    local okItem, errItem = pcall(urusItem, bersih)
+    if not okItem then warn("SMutasi item:", errItem) end
+
     local zona = zonaDariTeks(bersih)
     if not zona then return end
 
@@ -1014,7 +1136,7 @@ local function cekVerif(o)
     end)
 end
 
--- ===== Deteksi notif layar (wajib ada "zona") + timer "Pohon baru di M:SS" =====
+-- ===== Deteksi notif layar (zona / muncul / diambil) + timer "Pohon baru di M:SS" =====
 local function parseWaktu(t)
     t = t:gsub("<[^>]->", ""):lower()
     local pohonBaru = t:find("pohon baru") ~= nil
@@ -1051,7 +1173,8 @@ local function cekLayar(o)
     local low = t0:lower()
     local adaZona = low:find("zon[ae]") ~= nil
     local adaTimer = low:find("min") ~= nil or low:find("pohon baru") ~= nil
-    if not (adaZona or adaTimer) then return end
+    local adaItem = low:find(" took ", 1, true) ~= nil or low:find("appeared in", 1, true) ~= nil
+    if not (adaZona or adaTimer or adaItem) then return end
     task.delay(0.15, function()
         if o.Parent and terlihat(o) and bukanChat(o) then
             local t = o.Text
