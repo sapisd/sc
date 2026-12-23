@@ -1,4 +1,4 @@
--- S Mutasi Webhook (Delta) - mutasi + diambil + online/offline + lama online + daftar pemain + akun + verifikasi
+-- S Mutasi Webhook (Delta) - 1 pesan per akun + aktivitas + mutasi + diambil + online/offline + verifikasi
 local Players = game:GetService("Players")
 local Http = game:GetService("HttpService")
 local UIS = game:GetService("UserInputService")
@@ -6,11 +6,13 @@ local TS = game:GetService("TweenService")
 local GuiService = game:GetService("GuiService")
 local TCS = game:GetService("TextChatService")
 local player = Players.LocalPlayer
+local kunciAkun = tostring(player.UserId)
 
 local FILE = "S_MutasiWebhook.json"
 local GIANT_MIN = 900     -- persen minimal agar dianggap Giant
 local TARGET_POHON = 140  -- perkiraan jumlah pohon (untuk tampilan loading)
 local JEDA = 1            -- detik menggabung perubahan sebelum pesan di-update
+local JARAK_POHON = 20    -- jarak (stud) dianggap "dekat pohon"
 local MUTASI = {"Shiny","Wet","Bloom","Electric","Chocolate","Gold","Toxic",
     "Candy Cane","Diamond","Rainbow","Volcanic","Dark Matter","Frozen","Void",
     "Astral","Nebula","Divine","Giant"}
@@ -18,14 +20,27 @@ local URUT = {}
 for i, m in ipairs(MUTASI) do URUT[m] = i end
 
 -- ===== Simpan / muat =====
-local cfg = {webhook = "", pilih = {}, x = 20, y = 120, buka = true}
+local cfg = {webhook = "", pilih = {}, x = 20, y = 120, buka = true, pesanAkun = {}}
 pcall(function()
     if isfile and isfile(FILE) then
         for k, v in pairs(Http:JSONDecode(readfile(FILE))) do cfg[k] = v end
     end
 end)
+if type(cfg.pesanAkun) ~= "table" then cfg.pesanAkun = {} end
+
+-- Simpan; data pesan akun lain ikut dijaga supaya tidak saling menimpa
 local function simpan()
-    pcall(function() writefile(FILE, Http:JSONEncode(cfg)) end)
+    pcall(function()
+        if isfile and isfile(FILE) then
+            local ok, disk = pcall(function() return Http:JSONDecode(readfile(FILE)) end)
+            if ok and type(disk) == "table" and type(disk.pesanAkun) == "table" then
+                for k, v in pairs(disk.pesanAkun) do
+                    if k ~= kunciAkun then cfg.pesanAkun[k] = v end
+                end
+            end
+        end
+        writefile(FILE, Http:JSONEncode(cfg))
+    end)
 end
 
 local lama = cfg.pilih
@@ -42,6 +57,9 @@ local statusOnline, sudahOffline, bekuPesan = true, false, false
 local jamMasuk, jamKeluar = os.date("%H:%M:%S"), nil
 local waktuMasuk, lamaOnline = os.time(), nil
 local cachePemain = nil
+
+-- Aktivitas akun
+local aktivitasKode, aktivitasTeks, aktivitasSejak = "mulai", "⏳ Membaca aktivitas...", os.time()
 
 local perbaruiPesan -- diisi nanti (pesan render utama)
 
@@ -543,13 +561,13 @@ local function urusItem(bersih)
 
     local judulBaris = "( " .. m:upper() .. " )" .. (buah ~= "" and (" " .. buah:upper()) or "")
     if e and e.zona then judulBaris = judulBaris .. " zona " .. e.zona end
-    local label = pengambil
-    if pengambil:lower() == player.Name:lower() then label = pengambil .. " (kamu)" end
+    local labelAmbil = pengambil
+    if pengambil:lower() == player.Name:lower() then labelAmbil = pengambil .. " (kamu)" end
 
     local baris = {
         "## ✅ SUDAH DIAMBIL",
         "# " .. judulBaris,
-        "### 👤 " .. label .. " mengambil",
+        "### 👤 " .. labelAmbil .. " mengambil",
     }
     if e then
         table.insert(baris, "⏱️ Diambil **" .. teksDetik(sekarang - e.t) .. "** setelah notif mutasi muncul")
@@ -710,14 +728,21 @@ local function teksDurasi(detik)
     return "kurang dari 1 menit"
 end
 
--- Header online / offline
+-- Header online / offline + aktivitas
 local function headerStatus()
     if statusOnline then
+        local akt = aktivitasTeks
+        if aktivitasKode ~= "afk" and aktivitasKode ~= "mulai" then
+            local d = os.time() - aktivitasSejak
+            if d >= 60 then akt = akt .. " (" .. teksDurasi(d) .. ")" end
+        end
         return "## " .. player.Name .. " ❇️\n### 🟢 ONLINE 🟢\n🕐 Login " .. jamMasuk
             .. "\n⏱️ Online " .. teksDurasi(os.time() - waktuMasuk)
+            .. "\n" .. akt
     end
     return "## " .. player.Name .. " 🟥‼️\n### 🔴 OFFLINE 🔴\n🕐 Offline " .. (jamKeluar or os.date("%H:%M:%S"))
         .. "\n⏱️ Online selama " .. teksDurasi(lamaOnline or (os.time() - waktuMasuk))
+        .. "\n🎯 Terakhir: " .. aktivitasTeks
 end
 
 -- Daftar pemain di server (paling bawah)
@@ -782,7 +807,34 @@ local function buatEmbedUtama()
     return embed(judulE, isi, statusOnline and WARNA.hijau or WARNA.merah, fields)
 end
 
--- Pesan utama: belum ada -> POST baru, selanjutnya EDIT pesan itu
+-- ===== Pesan utama: 1 pesan per akun =====
+local pesanId, pesanHook = nil, nil
+local antrianHapus = {}
+
+-- Pesan dari sesi sebelumnya (akun ini) ikut dihapus setelah pesan baru terkirim
+do
+    local sisa = cfg.pesanAkun[kunciAkun]
+    if type(sisa) == "table" and sisa.id and sisa.hook then
+        table.insert(antrianHapus, {id = sisa.id, hook = sisa.hook})
+    end
+end
+
+local function hapusPesanLama(base)
+    local daftar = antrianHapus
+    antrianHapus = {}
+    for _, p in ipairs(daftar) do
+        if p.hook == base and p.id ~= pesanId then
+            local req = {Url = base .. "/messages/" .. p.id, Method = "DELETE", Headers = {}}
+            local ok, res = pcall(kirimReq, req)
+            if ok and res and res.StatusCode == 429 then
+                task.wait(2)
+                pcall(kirimReq, req)
+            end
+        end
+    end
+end
+
+-- belum ada pesan -> POST baru, selanjutnya EDIT pesan itu
 local function kirimPesanUtama()
     if not kirimReq then status.Text = "Executor tidak mendukung request" return end
     local base = cfg.webhook:gsub("%?.*$", "")
@@ -790,9 +842,9 @@ local function kirimPesanUtama()
     local jumlah, total = hitungStatus()
     local headers = {["Content-Type"] = "application/json"}
 
-    if cfg.pesanId and cfg.pesanHook == base then
+    if pesanId and pesanHook == base then
         local ok, res = pcall(kirimReq, {
-            Url = base .. "/messages/" .. cfg.pesanId, Method = "PATCH", Headers = headers,
+            Url = base .. "/messages/" .. pesanId, Method = "PATCH", Headers = headers,
             Body = Http:JSONEncode({embeds = {e}, allowed_mentions = {parse = {}}}),
         })
         if ok and res then
@@ -810,7 +862,7 @@ local function kirimPesanUtama()
             status.Text = "Gagal update pesan"
             return
         end
-        cfg.pesanId = nil
+        pesanId = nil -- pesan terhapus manual, buat baru
     end
 
     local ok, res = pcall(kirimReq, {
@@ -824,8 +876,10 @@ local function kirimPesanUtama()
     if ok and res and (res.StatusCode == 200 or res.StatusCode == 204) then
         local okj, data = pcall(function() return Http:JSONDecode(res.Body) end)
         if okj and type(data) == "table" and data.id then
-            cfg.pesanId, cfg.pesanHook = tostring(data.id), base
+            pesanId, pesanHook = tostring(data.id), base
+            cfg.pesanAkun[kunciAkun] = {id = pesanId, hook = base}
             simpan()
+            hapusPesanLama(base)
         end
         status.Text = "Pohon " .. jumlah .. "/" .. TARGET_POHON .. " • Mutasi " .. total
     else
@@ -921,21 +975,24 @@ local function kotor(pohon)
     end
 end
 
--- Timer reset: PESAN BARU muncul lagi (mulai dari loading)
+-- Timer reset: pesan lama masih loading -> dipakai ulang; sudah selesai -> pesan baru, yang lama dihapus
 local function mulaiRonde()
     if sudahOffline then return end
+    if fase == "siap" and pesanId then
+        table.insert(antrianHapus, {id = pesanId, hook = pesanHook})
+        pesanId = nil
+    end
     resetTerakhir = os.clock()
     resetJam = os.date("%H:%M:%S")
     lamaSet = {}
     for o in pairs(pohonData) do lamaSet[o] = true end
     kotorSet = {}
     fase, waktuSiap = "loading", nil
-    cfg.pesanId = nil
-    simpan()
     status.Text = "Reset! Menunggu pohon spawn..."
     perbaruiPesan()
 end
 
+-- Hemat: pemantau atribut hanya di pohon (akar) dan objek yang memang punya data
 local function pantauObjek(pohon, o, kon, akar)
     if akar or o:IsA("ValueBase") or o:IsA("TextLabel") or next(o:GetAttributes()) ~= nil then
         table.insert(kon, o.AttributeChanged:Connect(function() kotor(pohon) end))
@@ -982,7 +1039,6 @@ table.insert(koneksi, Players.PlayerAdded:Connect(function()
 end))
 
 -- Mulai: pesan render baru (ONLINE + loading), lalu pohon dipindai
-cfg.pesanId = nil
 perbaruiPesan()
 task.spawn(function()
     for n, o in ipairs(workspace:GetDescendants()) do
@@ -1081,6 +1137,7 @@ local KATA_KUAT = {"mengonfirmasi bahwa kamu manusia", "kamu manusia", "bahwa ka
     "confirm you are human", "confirm that you are human", "verify you are human",
     "you are human", "captcha", "bukan robot", "not a robot"}
 local KATA_LEMAH = {"tekan & tahan", "tekan dan tahan", "press & hold", "press and hold"}
+local verifObj = nil
 
 local function adaKata(low, daftar)
     for _, k in ipairs(daftar) do
@@ -1132,7 +1189,10 @@ local function cekVerif(o)
     local kena = adaKata(low, KATA_KUAT) or (adaKata(low, KATA_LEMAH) and layerPunyaKuat(o))
     if not kena then return end
     task.delay(0.2, function()
-        if o.Parent and terlihat(o) then laporVerifikasi(t) end
+        if o.Parent and terlihat(o) then
+            verifObj = o
+            laporVerifikasi(t)
+        end
     end)
 end
 
@@ -1218,6 +1278,106 @@ task.spawn(function()
             pantauCG(o)
         end
     end)
+end)
+
+-- ===== Aktivitas akun (lagi ngapain) =====
+local posLama, terakhirGerak = nil, os.clock()
+
+local function sampel()
+    local char = player.Character
+    local hum = char and char:FindFirstChildOfClass("Humanoid")
+    local hrp = char and char:FindFirstChild("HumanoidRootPart")
+    if not (hum and hrp) or hum.Health <= 0 then
+        posLama = nil
+        return "mati", "☠️ Karakter mati / memuat ulang"
+    end
+    if verifObj and verifObj.Parent and terlihat(verifObj) then
+        return "verif", "⚠️ Menunggu verifikasi manusia"
+    end
+
+    -- gerak
+    local pos = hrp.Position
+    if posLama and (pos - posLama).Magnitude > 1.5 then terakhirGerak = os.clock() end
+    posLama = pos
+    local diamDetik = os.clock() - terakhirGerak
+    local bergerak = diamDetik < 6
+
+    -- alat di tangan
+    local alat = char:FindFirstChildOfClass("Tool")
+    local namaAlat = alat and alat.Name or nil
+
+    -- animasi aksi (ayun alat, dll)
+    local aksi = false
+    pcall(function()
+        local animator = hum:FindFirstChildOfClass("Animator")
+        local tracks = animator and animator:GetPlayingAnimationTracks() or hum:GetPlayingAnimationTracks()
+        for _, tr in ipairs(tracks) do
+            local pn = tr.Priority.Name
+            local nama = ((tr.Animation and tr.Animation.Name) or tr.Name or ""):lower()
+            if pn:sub(1, 6) == "Action" or nama:find("chop") or nama:find("swing")
+                or nama:find("axe") or nama:find("tebang") or nama:find("harvest") then
+                aksi = true
+                break
+            end
+        end
+    end)
+
+    -- pohon terdekat
+    local terdekat, jarak = nil, math.huge
+    for o in pairs(pohonData) do
+        if o.Parent then
+            local d = (o:GetPivot().Position - pos).Magnitude
+            if d < jarak then terdekat, jarak = o, d end
+        end
+    end
+    local dekat = terdekat ~= nil and jarak <= JARAK_POHON
+    local zona = dekat and zonaData[terdekat] or nil
+    local namaPohon = dekat and terdekat.Name or nil
+    local zonaTeks = zona and (" • Zona " .. zona) or ""
+
+    if dekat and (aksi or cfg.tekan) then
+        return "tebang", "🪓 Menebang " .. namaPohon .. zonaTeks
+    end
+    if aksi then
+        return "aksi", "🔨 Beraksi" .. (namaAlat and (" (" .. namaAlat .. ")") or "") .. zonaTeks
+    end
+    if bergerak then
+        return "jalan", "🚶 Berjalan" .. zonaTeks
+    end
+    if dekat and namaAlat then
+        return "dekat", "🪓 Di dekat " .. namaPohon .. " (pegang " .. namaAlat .. ")" .. zonaTeks
+    end
+    if diamDetik >= 120 then
+        return "afk", "😴 Diam / AFK " .. teksDurasi(diamDetik) .. zonaTeks
+    end
+    return "berdiri", "🧍 Berdiri" .. zonaTeks
+end
+
+task.spawn(function()
+    local kodeCalon, hitung, editAkt = nil, 0, -1000
+    task.wait(3)
+    while aktif and not sudahOffline do
+        local ok, kode, teks = pcall(sampel)
+        if ok and kode then
+            if kode == aktivitasKode then
+                aktivitasTeks = teks -- teks (pohon / zona) boleh berubah tanpa ganti status
+            else
+                -- status baru harus bertahan 2 kali cek (sekitar 8 detik) supaya tidak berkedip
+                if kode == kodeCalon then hitung = hitung + 1 else kodeCalon, hitung = kode, 1 end
+                if hitung >= 2 then
+                    aktivitasKode, aktivitasTeks, aktivitasSejak = kode, teks, os.time()
+                    kodeCalon, hitung = nil, 0
+                    if os.clock() - editAkt >= 15 then
+                        editAkt = os.clock()
+                        perbaruiPesan()
+                    end
+                end
+            end
+        elseif not ok then
+            warn("SMutasi aktivitas:", kode)
+        end
+        task.wait(4)
+    end
 end)
 
 -- ===== Deteksi keluar permainan / terputus =====
