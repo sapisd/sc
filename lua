@@ -36,14 +36,21 @@ if type(cfg.pesanAkun) ~= "table" then cfg.pesanAkun = {} end
 -- Simpan; data pesan akun lain ikut dijaga supaya tidak saling menimpa
 local function simpan()
     pcall(function()
+        local ok, disk
         if isfile and isfile(FILE) then
-            local ok, disk = pcall(function() return Http:JSONDecode(readfile(FILE)) end)
+            ok, disk = pcall(function() return Http:JSONDecode(readfile(FILE)) end)
             if ok and type(disk) == "table" and type(disk.pesanAkun) == "table" then
                 for k, v in pairs(disk.pesanAkun) do
                     if k ~= kunciAkun then cfg.pesanAkun[k] = v end
                 end
             end
         end
+        if ok and type(disk) == "table" and type(disk.tempatAkun) == "table" then
+                cfg.tempatAkun = cfg.tempatAkun or {}
+                for k, v in pairs(disk.tempatAkun) do
+                    if k ~= kunciAkun then cfg.tempatAkun[k] = v end
+                end
+            end
         writefile(FILE, Http:JSONEncode(cfg))
     end)
 end
@@ -539,7 +546,7 @@ local tombolTekan = buat("TextButton", {Position = UDim2.fromOffset(0, 122), Siz
 gradasi(tombolTekan, PUTIH, REDUP, 90)
 animasi(tombolTekan)
 
-buat("TextLabel", {Position = UDim2.fromOffset(4, 176), Size = UDim2.fromOffset(262, 40),
+buat("TextLabel", {Position = UDim2.fromOffset(4, 220), Size = UDim2.fromOffset(262, 34),
     BackgroundTransparency = 1, TextWrapped = true, TextColor3 = Color3.fromRGB(170, 165, 200),
     Text = "💡 Tarik bagian judul untuk memindah panel.\nTekan tombol merah — untuk minimize jadi bola S.",
     Font = Enum.Font.Gotham, TextSize = 11, TextXAlignment = Enum.TextXAlignment.Left,
@@ -1724,6 +1731,117 @@ task.spawn(function()
     end
 end)
 
+-- Bagian bawah dibungkus fungsi supaya tidak melewati batas 200 variabel lokal Luau
+;(function()
+
+-- ===== Auto training: JALAN KAKI ke tempat latihan (tanpa teleport) =====
+local PFS = game:GetService("PathfindingService")
+if type(cfg.tempatAkun) ~= "table" then cfg.tempatAkun = {} end
+
+local function buatTombol(x, lebar)
+    local b = buat("TextButton", {Position = UDim2.fromOffset(x, 172), Size = UDim2.fromOffset(lebar, 42),
+        Font = Enum.Font.GothamBold, TextSize = 12, TextColor3 = PUTIH, BackgroundColor3 = ABU}, halSetelan)
+    gradasi(b, PUTIH, REDUP, 90)
+    animasi(b)
+    return b
+end
+local tombolSimpan, tombol = buatTombol(0, 110), buatTombol(116, 154)
+tombolSimpan.Text = "📍 Simpan tempat"
+
+local function badan()
+    local char = player.Character
+    local hum = char and char:FindFirstChildOfClass("Humanoid")
+    local hrp = char and char:FindFirstChild("HumanoidRootPart")
+    if hum and hrp and hum.Health > 0 then return hum, hrp end
+end
+
+-- posisi hanya berlaku di server tempat disimpan (lahan bisa beda tiap server)
+local function tujuan()
+    local t = cfg.tempatAkun[kunciAkun]
+    if t and t.job == game.JobId then return Vector3.new(t.x, t.y, t.z) end
+end
+
+local function jarakDatar(a, b)
+    return Vector3.new(a.X - b.X, 0, a.Z - b.Z).Magnitude
+end
+
+local function gambar()
+    tombol.Text = "💪 Auto training: " .. (cfg.latih and "ON" or "OFF")
+    tombol.BackgroundColor3 = cfg.latih and HIJAU or ABU
+end
+gambar()
+
+tombolSimpan.Activated:Connect(function()
+    local _, hrp = badan()
+    if not hrp then return end
+    local p = hrp.Position
+    cfg.tempatAkun[kunciAkun] = {x = p.X, y = p.Y, z = p.Z, job = game.JobId}
+    simpan()
+    toast("📍 Tempat latihan disimpan")
+end)
+tombol.Activated:Connect(function()
+    if not cfg.latih and not tujuan() then
+        toast("Berdiri di tempat latihan lalu tekan Simpan tempat")
+        return
+    end
+    cfg.latih = not cfg.latih
+    gambar()
+    simpan()
+    if not cfg.latih then
+        local hum, hrp = badan()
+        if hum then hum:MoveTo(hrp.Position) end
+    end
+end)
+
+local function masihJalan(t)
+    local d = tujuan()
+    return aktif and cfg.latih and d ~= nil and (d - t).Magnitude < 1
+end
+
+-- jalan ke satu titik; batas waktu dihitung dari speed saat itu
+local function langkah(titik, t, lompat)
+    local hum, hrp = badan()
+    if not hum or hum.WalkSpeed <= 0 then return false end
+    if lompat then hum.Jump = true end
+    hum:MoveTo(titik)
+    local batas = os.clock() + jarakDatar(hrp.Position, titik) / hum.WalkSpeed + 1.5
+    while os.clock() < batas do
+        if not masihJalan(t) or not hrp.Parent then return false end
+        if jarakDatar(hrp.Position, titik) <= math.max(3, hum.WalkSpeed * 0.05) then return true end
+        task.wait()
+    end
+    hum.Jump = true -- kemungkinan tersangkut
+    return false
+end
+
+local function keTempat(t)
+    local _, hrp = badan()
+    if not hrp then return end
+    local path = PFS:CreatePath({AgentCanJump = true})
+    local ok = pcall(function() path:ComputeAsync(hrp.Position, t) end)
+    if ok and path.Status == Enum.PathStatus.Success then
+        for i, w in ipairs(path:GetWaypoints()) do
+            if i > 1 and not langkah(w.Position, t, w.Action == Enum.PathWaypointAction.Jump) then
+                return
+            end
+        end
+    else
+        langkah(t, t, false)
+    end
+end
+
+task.spawn(function()
+    while aktif do
+        local t = cfg.latih and tujuan()
+        local _, hrp = badan()
+        if t and hrp and jarakDatar(hrp.Position, t) > 4 then
+            local ok, err = pcall(keTempat, t)
+            if not ok then warn("SMutasi latih:", err) end
+        end
+        task.wait(0.5)
+    end
+end)
+
 -- ===== Popup verifikasi manusia ("Keamanan" / "Tekan & Tahan") =====
 local KATA_KUAT = {"mengonfirmasi bahwa kamu manusia", "kamu manusia", "bahwa kamu manusia",
     "confirm you are human", "confirm that you are human", "verify you are human",
@@ -2088,6 +2206,8 @@ task.spawn(function()
         end
     end)
 end)
+
+end)()
 
 env.SMutasiStop = function()
     aktif = false
