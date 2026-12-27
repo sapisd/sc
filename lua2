@@ -1857,12 +1857,11 @@ local function dariChat(teks, pengirim, sumber)
 
     if chatTerakhir[bersih] and os.clock() - chatTerakhir[bersih] < 20 then return end
     chatTerakhir[bersih] = os.clock()
-    if env.SMNotif then
+    if env.SMPopup then
         local z = #zona > 0 and table.concat(zona, ", ") or "?"
         for _, t in ipairs(tanda) do
-            env.SMNotif("🔔 ( " .. t[2]:upper() .. " ) zona " .. z)
+            env.SMPopup((EMOJI[t[2]] or "🔔") .. " " .. t[2] .. " zona " .. z .. " (chat)")
         end
-        env.SMNotif("📝 " .. bersih:sub(1, 160))
     end
     if not valid(cfg.webhook) then return end
 
@@ -3510,12 +3509,11 @@ end)()
             end
         end)
     end
+    local setTerakhir = "" -- supaya notif chat tidak langsung terhapus di zona
     function env.SMSet(isi)
-        local sama = #isi == #daftar
-        for i, t in ipairs(isi) do
-            if not (daftar[i] and daftar[i].Text == t) then sama = false end
-        end
-        if sama then return end
+        local kunci = table.concat(isi, "\n")
+        if kunci == setTerakhir and (#daftar > 0 or #isi == 0) then return end
+        setTerakhir = kunci
         for _, l in ipairs(daftar) do l:Destroy() end
         daftar = {}
         for _, t in ipairs(isi) do env.SMPopup(t) end

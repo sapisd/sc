@@ -17,6 +17,31 @@ local function gerak(o, d, g, gaya, arah)
 end
 
 local gui = baru("ScreenGui", {Name = "SMLoader", IgnoreGuiInset = true, DisplayOrder = 1001, ResetOnSpawn = false}, induk)
+local latar = baru("TextButton", {Size = UDim2.fromScale(1, 1), BackgroundColor3 = Color3.new(0, 0, 0),
+    BorderSizePixel = 0, Text = "", AutoButtonColor = false, ZIndex = 1}, gui)
+pcall(function() gui.ScreenInsets = Enum.ScreenInsets.None end)
+
+-- logo pixel putih ("#" = kotak putih)
+local LOGO = {
+    sapi = {"#.........#", "##.......##", ".#########.", "###########", "##..###..##", "###########",
+        ".#########.", ".##.###.##.", ".#########.", "..#######.."},
+    petir = {".....####", "....####.", "...####..", "..####...", ".########", "....####.",
+        "...###...", "..###....", ".##......", ".#......."},
+}
+local function gambarLogo(nama, px, y, induk)
+    local peta = LOGO[nama]
+    local wadah = baru("Frame", {AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0, y),
+        Size = UDim2.fromOffset(#peta[1] * px, #peta * px), BackgroundTransparency = 1, ZIndex = induk.ZIndex + 1}, induk)
+    for by, baris in ipairs(peta) do
+        for bx = 1, #baris do
+            if baris:sub(bx, bx) == "#" then
+                baru("Frame", {Position = UDim2.fromOffset((bx - 1) * px, (by - 1) * px), Size = UDim2.fromOffset(px, px),
+                    BackgroundColor3 = putih, BorderSizePixel = 0, ZIndex = induk.ZIndex + 1}, wadah)
+            end
+        end
+    end
+end
+
 local function kotak(w, h, x, warna, z)
     return bulat(baru("Frame", {AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.new(0.5, x, 0.5, 0),
         Size = UDim2.fromOffset(w, h), BackgroundColor3 = warna, BorderSizePixel = 0, ZIndex = z}, gui), 16)
@@ -28,8 +53,8 @@ local function teks(t, ukuran, y, tinggi, parent)
 end
 
 -- loading cepat: logo muncul, cincin berputar
-local logo = kotak(0, 0, 0, Color3.fromRGB(30, 24, 48), 5)
-teks("🐄", 34, 0, 76, logo)
+local logo = kotak(0, 0, 0, Color3.fromRGB(70, 70, 75), 5)
+gambarLogo("sapi", 4, 18, logo)
 local garis = baru("UIStroke", {Color = putih, Thickness = 3}, logo)
 local putar = baru("UIGradient", {Transparency = NumberSequence.new(0, 1)}, garis)
 gerak(logo, 0.2, {Size = UDim2.fromOffset(76, 76)}, Enum.EasingStyle.Back)
@@ -48,7 +73,7 @@ local kartu = {}
 local function mode(sisi, ikon, nama, info, file, warna)
     local k = kotak(20, 150, 0, warna, 6)
     k.ClipsDescendants = true
-    teks(ikon, 46, 14, 60, k)
+    gambarLogo(ikon, 5, 18, k)
     teks(nama, 18, 80, 24, k)
     local ket = teks(info, 12, 108, 18, k)
     ket.Font = Enum.Font.GothamBold
@@ -74,6 +99,7 @@ local function mode(sisi, ikon, nama, info, file, warna)
             sibuk = false
             return
         end
+        gerak(latar, 0.2, {BackgroundTransparency = 1})
         for _, c in ipairs(kartu) do
             gerak(c, 0.2, {Size = UDim2.fromOffset(0, 0)}, Enum.EasingStyle.Back, Enum.EasingDirection.In)
         end
@@ -84,5 +110,6 @@ local function mode(sisi, ikon, nama, info, file, warna)
     end)
 end
 
-mode(-1, "🐄", "Utama", "Tampilan penuh", "lua", Color3.fromRGB(120, 80, 220))
-mode(1, "⚡", "Ringan", "Tombol polos", "sc2", Color3.fromRGB(35, 140, 110))
+local ABU = Color3.fromRGB(70, 70, 75)
+mode(-1, "sapi", "Utama", "Tampilan penuh", "lua", ABU)
+mode(1, "petir", "Ringan", "Tombol polos", "lua2", ABU)
