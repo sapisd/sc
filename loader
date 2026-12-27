@@ -17,9 +17,11 @@ local function gerak(o, d, g, gaya, arah)
 end
 
 local gui = baru("ScreenGui", {Name = "SMLoader", IgnoreGuiInset = true, DisplayOrder = 1001, ResetOnSpawn = false}, induk)
-local latar = baru("TextButton", {Size = UDim2.fromScale(1, 1), BackgroundColor3 = Color3.new(0, 0, 0),
-    BorderSizePixel = 0, Text = "", AutoButtonColor = false, ZIndex = 1}, gui)
-pcall(function() gui.ScreenInsets = Enum.ScreenInsets.None end)
+-- kotak hitam transparan, sudut bulat, bergaris
+local latar = bulat(baru("TextButton", {AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5),
+    Size = UDim2.fromOffset(0, 0), BackgroundColor3 = Color3.new(0, 0, 0), BackgroundTransparency = 0.4,
+    BorderSizePixel = 0, Text = "", AutoButtonColor = false, ZIndex = 1}, gui), 22)
+local tepi = baru("UIStroke", {Color = putih, Thickness = 2, ApplyStrokeMode = Enum.ApplyStrokeMode.Border}, latar)
 
 -- logo pixel putih ("#" = kotak putih)
 local LOGO = {
@@ -66,6 +68,7 @@ local kilat = kotak(4, 0, 0, putih, 8)
 gerak(kilat, 0.12, {Size = UDim2.fromOffset(4, 190)})
 task.wait(0.12)
 logo:Destroy()
+gerak(latar, 0.35, {Size = UDim2.fromOffset(326, 180)}, Enum.EasingStyle.Back)
 gerak(kilat, 0.25, {Size = UDim2.fromOffset(0, 190), BackgroundTransparency = 1})
 
 local sibuk = false
@@ -99,7 +102,8 @@ local function mode(sisi, ikon, nama, info, file, warna)
             sibuk = false
             return
         end
-        gerak(latar, 0.2, {BackgroundTransparency = 1})
+        gerak(tepi, 0.2, {Transparency = 1})
+        gerak(latar, 0.22, {Size = UDim2.fromOffset(0, 0), BackgroundTransparency = 1}, Enum.EasingStyle.Back, Enum.EasingDirection.In)
         for _, c in ipairs(kartu) do
             gerak(c, 0.2, {Size = UDim2.fromOffset(0, 0)}, Enum.EasingStyle.Back, Enum.EasingDirection.In)
         end
