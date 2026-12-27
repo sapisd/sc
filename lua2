@@ -3,7 +3,13 @@ if not game:IsLoaded() then game.Loaded:Wait() end
 local Players = game:GetService("Players")
 local Http = game:GetService("HttpService")
 local UIS = game:GetService("UserInputService")
-local TS = game:GetService("TweenService")
+-- mode ringan: tanpa animasi, nilai tujuan langsung dipasang
+local TS = {Create = function(_, o, info, props)
+    return {Play = function()
+        if info.RepeatCount < 0 then return end
+        for k, v in pairs(props) do o[k] = v end
+    end}
+end}
 local GuiService = game:GetService("GuiService")
 local TCS = game:GetService("TextChatService")
 local RunService = game:GetService("RunService")
@@ -535,6 +541,7 @@ skPanel.Scale = skalaDasar
 
 -- Efek riak air saat tombol ditekan
 local function ripple(btn, input)
+    do return end
     local ukuran = btn.AbsoluteSize
     if ukuran.X < 2 or ukuran.Y < 2 then return end
     local rx, ry = ukuran.X / 2, ukuran.Y / 2
@@ -874,7 +881,7 @@ local bingkai = buat("Frame", {Size = UDim2.fromScale(1, 1), BackgroundColor3 = 
 sudut(bingkai, 20)
 local gradBingkai = Instance.new("UIGradient")
 gradBingkai.Color = PELANGI
-bingkai.BackgroundColor3 = Color3.fromRGB(30, 90, 195)
+bingkai.BackgroundColor3 = Color3.fromRGB(38, 38, 43)
 local garisBingkai = garis(bingkai, Color3.new(0, 0, 0), 5)
 garisBingkai.LineJoinMode = Enum.LineJoinMode.Round
 
@@ -887,34 +894,6 @@ local gradPanel = gradasi(panel, Color3.fromRGB(105, 195, 255), Color3.fromRGB(6
 local partikel = buat("Frame", {Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1,
     ClipsDescendants = true}, panel)
 
--- Latar biru bergradasi pixel
-;(function()
-    local KOL, BAR = 20, 30
-    local warna = {Color3.fromRGB(135, 210, 255), Color3.fromRGB(105, 188, 250), Color3.fromRGB(80, 163, 242),
-        Color3.fromRGB(60, 138, 230), Color3.fromRGB(44, 114, 214), Color3.fromRGB(30, 90, 195)}
-    local latar = Instance.new("Frame")
-    latar.BackgroundTransparency, latar.Size, latar.ZIndex = 1, UDim2.fromScale(1, 1), -1
-    for y = 0, BAR - 1 do
-        for x = 0, KOL - 1 do
-            -- kotak paling pojok dilewati supaya sudut tetap bulat
-            if not ((x == 0 or x == KOL - 1) and (y == 0 or y == BAR - 1)) then
-                local t = y / (BAR - 1) * (#warna - 1)
-                local i = math.floor(t)
-                -- pola selang-seling di perbatasan warna
-                local ambang = ({0.2, 0.6, 0.8, 0.4})[(x % 2) + (y % 2) * 2 + 1]
-                if t - i > ambang then i = i + 1 end
-                local f = Instance.new("Frame")
-                f.BorderSizePixel, f.BackgroundColor3 = 0, warna[math.min(i + 1, #warna)]
-                f.Position = UDim2.fromScale(x / KOL, y / BAR)
-                f.Size = UDim2.new(1 / KOL, 1, 1 / BAR, 1)
-                if x == KOL - 1 then f.Size = UDim2.new(1 / KOL, 0, f.Size.Y.Scale, f.Size.Y.Offset) end
-                if y == BAR - 1 then f.Size = UDim2.new(f.Size.X.Scale, f.Size.X.Offset, 1 / BAR, 0) end
-                f.Parent = latar
-            end
-        end
-    end
-    latar.Parent = panel
-end)()
 if GALAKSI_PANEL then
     local okG, errG = pcall(galaksi, partikel, {diameter = 300, pusat = UDim2.fromScale(0.5, 0.56),
         ringan = true, lengan = 3, titik = 12, cerah = 0.42})
@@ -925,7 +904,7 @@ env.SMSalju(partikel, 30, 1)
 
 -- Header (menu terkunci di tengah)
 local header = buat("Frame", {Size = UDim2.new(1, 0, 0, 52), BackgroundColor3 = PUTIH, Active = true}, panel)
-gradasi(header, Color3.fromRGB(45, 125, 225), Color3.fromRGB(28, 90, 185), 0)
+gradasi(header, Color3.fromRGB(45, 125, 225), Color3.fromRGB(38, 38, 43), 0)
 sudut(header, 16)
 
 local judul = buat("TextLabel", {Position = UDim2.fromOffset(12, 4), Size = UDim2.new(1, -86, 0, 28),
@@ -960,7 +939,7 @@ end)
 -- Profil pemain di pojok kanan bawah: foto, nama, username
 do
     local kartu = buat("Frame", {AnchorPoint = Vector2.new(1, 1), Position = UDim2.new(1, -8, 1, -6),
-        Size = UDim2.fromOffset(110, 86), BackgroundColor3 = Color3.fromRGB(22, 70, 145)}, panel)
+        Size = UDim2.fromOffset(110, 86), BackgroundColor3 = Color3.fromRGB(30, 30, 34)}, panel)
     garis(kartu, PUTIH, 1, 0.75)
     local foto = buat("ImageLabel", {AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0, 4),
         Size = UDim2.fromOffset(48, 48), BackgroundColor3 = ABU,
@@ -978,7 +957,7 @@ end
 -- Kolom bawah abu-abu + info sesi di sebelah profil
 do
     local kolom = buat("Frame", {Position = UDim2.new(0, 4, 0, 352), Size = UDim2.new(1, -8, 1, -354),
-        BackgroundColor3 = Color3.fromRGB(28, 90, 185), ZIndex = 0}, panel)
+        BackgroundColor3 = Color3.fromRGB(38, 38, 43), ZIndex = 0}, panel)
     sudut(kolom, 12)
     garis(kolom, PUTIH, 1, 0.8)
 
@@ -1013,7 +992,7 @@ end
 -- Tab bar
 local pilihTab
 local tabBar = buat("Frame", {Position = UDim2.fromOffset(8, 58), Size = UDim2.fromOffset(270, 32),
-    BackgroundColor3 = Color3.fromRGB(22, 70, 145)}, panel)
+    BackgroundColor3 = Color3.fromRGB(30, 30, 34)}, panel)
 sudut(tabBar, 10)
 local pilTab = buat("Frame", {Position = UDim2.fromOffset(2, 2), Size = UDim2.fromOffset(86, 28),
     BackgroundColor3 = PUTIH}, tabBar)
@@ -1069,7 +1048,7 @@ end
 local chipSk, chipGambar = {}, {}
 for _, nama in ipairs(MUTASI) do
     local b = buat("TextButton", {Font = Enum.Font.GothamBold, TextSize = 12, TextColor3 = PUTIH,
-        BackgroundColor3 = Color3.fromRGB(35, 95, 180)}, daftarChip)
+        BackgroundColor3 = Color3.fromRGB(62, 62, 68)}, daftarChip)
     gradasi(b, PUTIH, REDUP, 90)
     local sb = garis(b, Color3.fromRGB(12, 34, 74), 1.2, 0.3)
     local sk = animasi(b)
@@ -1077,7 +1056,7 @@ for _, nama in ipairs(MUTASI) do
     local function gambar(anim)
         local on = cfg.pilih[nama]
         b.Text = (on and "✓ " or "") .. (EMOJI[nama] or "•") .. " " .. nama
-        local warna = on and Color3.fromRGB(46, 190, 110) or Color3.fromRGB(35, 95, 180)
+        local warna = on and Color3.fromRGB(46, 190, 110) or Color3.fromRGB(62, 62, 68)
         local wStroke = on and Color3.fromRGB(150, 255, 200) or Color3.fromRGB(12, 34, 74)
         if anim then
             tween(b, 0.25, {BackgroundColor3 = warna})
@@ -1196,7 +1175,7 @@ buat("TextLabel", {Position = UDim2.fromOffset(4, 0), Size = UDim2.fromOffset(26
     Font = Enum.Font.GothamBold, TextSize = 12, TextXAlignment = Enum.TextXAlignment.Left}, halSetelan)
 
 local kotak = buat("TextBox", {Position = UDim2.fromOffset(0, 22), Size = UDim2.fromOffset(270, 40),
-    BackgroundColor3 = Color3.fromRGB(22, 70, 145), TextColor3 = PUTIH,
+    BackgroundColor3 = Color3.fromRGB(30, 30, 34), TextColor3 = PUTIH,
     PlaceholderColor3 = Color3.fromRGB(150, 145, 180), Font = Enum.Font.Gotham, TextSize = 11,
     PlaceholderText = "https://discord.com/api/webhooks/...", Text = cfg.webhook,
     ClearTextOnFocus = false, ClipsDescendants = true}, halSetelan)
@@ -1259,7 +1238,7 @@ pilihTab(2, true)
         if a and b and b.X - a.X >= 40 then
             local jarak = b.X - a.X
             local sisi = jarak * 0.36
-            return layar.X / 2 + jarak + 6, b.Y - sisi / 2, sisi
+            return layar.X / 2 + jarak + 9, b.Y - sisi / 2, sisi
         end
     end
     local function pasang(x, y, sisi)
@@ -1499,7 +1478,6 @@ local function masukUI()
     if sudahMasuk then return end
     sudahMasuk = true
     root.Visible = true
-    pcall(env.SMWM)
     if cfg.buka then
         skPanel.Scale = 0.4
         garisBingkai.Transparency = 1
@@ -1522,6 +1500,21 @@ function env.SMSembunyiMenu(sembunyi)
     if wadah.Visible then
         wadah.Position, skPanel.Scale = UDim2.fromScale(0.5, 0.5), skalaDasar
     end
+end
+
+-- ===== Tampilan polos: buang gradasi, warna rata =====
+do
+    local function poloskan(o)
+        if not o:IsA("UIGradient") then return end
+        local p = o.Parent
+        if not p then return end
+        if p:IsA("GuiObject") and p.BackgroundColor3 == Color3.new(1, 1, 1) and p.BackgroundTransparency < 1 then
+            p.BackgroundColor3 = Color3.fromRGB(55, 55, 62)
+        end
+        o:Destroy()
+    end
+    for _, o in ipairs(wadah:GetDescendants()) do poloskan(o) end
+    table.insert(koneksi, wadah.DescendantAdded:Connect(function(o) task.defer(poloskan, o) end))
 end
 
 -- ===== Tanpa animasi loading =====
@@ -3366,7 +3359,13 @@ end)()
 
     local nomor, tampil = 0, false
     foto.AnchorPoint, foto.Position = Vector2.new(0.5, 0.5), UDim2.fromScale(0.5, 0.5)
-    local function animasiChat(muncul)
+    local function animasiChat(muncul) -- polos: langsung muncul / hilang
+        local v = gui.AbsoluteSize
+        local h = math.floor(v.Y * TINGGI)
+        tetes.Visible = false
+        bar.Position, bar.Size = UDim2.fromOffset(v.X * POS_X, v.Y * POS_Y), UDim2.fromOffset(h * 4, h)
+        bar.Visible = muncul
+        do return end
         nomor = nomor + 1
         local n = nomor
         local function tunggu(t) task.wait(t) return n == nomor and aktif end
@@ -3478,7 +3477,7 @@ end)()
             foto.Image = "rbxthumb://type=AvatarHeadShot&id=" .. player.UserId .. "&w=60&h=60"
             tampil, terbuka = true, false
             animasiChat(true)
-            task.wait(1.9) -- tunggu animasi tetesan selesai
+            task.wait()
             terbuka = true
             susun()
             local _, _, pos, ukur = ukuranBar()

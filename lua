@@ -1297,7 +1297,7 @@ pilihTab(2, true)
         if a and b and b.X - a.X >= 40 then
             local jarak = b.X - a.X
             local sisi = jarak * 0.36
-            return layar.X / 2 + jarak + 6, b.Y - sisi / 2, sisi
+            return layar.X / 2 + jarak + 9, b.Y - sisi / 2, sisi
         end
     end
     local function pasang(x, y, sisi)
