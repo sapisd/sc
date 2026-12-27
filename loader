@@ -1,0 +1,91 @@
+-- S Mutasi: loader 2 mode
+local BASIS = "https://raw.githubusercontent.com/sapisd/sc/main/"
+local MODE = {
+    {nama = "Utama", info = "Tampilan penuh", file = "utama.lua"},
+    {nama = "Ringan", info = "Tombol polos", file = "sc2/ringan.lua"},
+}
+local TS = game:GetService("TweenService")
+local induk = gethui and gethui() or game:GetService("CoreGui")
+if induk:FindFirstChild("SMLoader") then induk.SMLoader:Destroy() end
+local function baru(kelas, p, parent)
+    local o = Instance.new(kelas)
+    for k, v in pairs(p) do o[k] = v end
+    o.Parent = parent
+    return o
+end
+local function bulat(o, r) baru("UICorner", {CornerRadius = r or UDim.new(0, 10)}, o) return o end
+local function gerak(o, d, g, gaya) TS:Create(o, TweenInfo.new(d, gaya or Enum.EasingStyle.Quad), g):Play() end
+local putih, ungu = Color3.new(1, 1, 1), Color3.fromRGB(150, 100, 255)
+local gui = baru("ScreenGui", {Name = "SMLoader", IgnoreGuiInset = true, DisplayOrder = 1001, ResetOnSpawn = false}, induk)
+local tengah = UDim2.fromScale(0.5, 0.5)
+local function lingkar(warna, z)
+    return bulat(baru("Frame", {AnchorPoint = Vector2.new(0.5, 0.5), Position = tengah, Size = UDim2.fromOffset(0, 0),
+        BackgroundColor3 = warna, BorderSizePixel = 0, ZIndex = z}, gui), UDim.new(1, 0))
+end
+local function teks(t, ukuran, y, parent)
+    return baru("TextLabel", {Text = t, Size = UDim2.new(1, 0, 0, ukuran + 8), Position = y, BackgroundTransparency = 1,
+        Font = Enum.Font.GothamBlack, TextSize = ukuran, TextColor3 = putih, ZIndex = 5}, parent)
+end
+
+-- loading: titik cahaya, cincin memancar, tirai gelap, lalu batang
+local tirai = lingkar(Color3.fromRGB(14, 8, 30), 1)
+local titik = lingkar(putih, 3)
+gerak(titik, 0.3, {Size = UDim2.fromOffset(26, 26)}, Enum.EasingStyle.Back)
+task.wait(0.35)
+for i = 1, 3 do
+    local c = lingkar(ungu, 2)
+    c.BackgroundTransparency = 0.4
+    gerak(c, 0.9, {Size = UDim2.fromOffset(500, 500), BackgroundTransparency = 1})
+    task.wait(0.15)
+end
+gerak(tirai, 0.6, {Size = UDim2.fromOffset(3000, 3000)})
+gerak(titik, 0.3, {Size = UDim2.fromOffset(0, 0)})
+task.wait(0.6)
+local judul = teks("S Mutasi", 30, UDim2.new(0, 0, 0.4, -20), gui)
+local rel = bulat(baru("Frame", {AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.54),
+    Size = UDim2.fromOffset(220, 8), BackgroundColor3 = Color3.fromRGB(60, 45, 95), BorderSizePixel = 0, ZIndex = 4}, gui))
+local isi = bulat(baru("Frame", {Size = UDim2.fromScale(0, 1), BackgroundColor3 = ungu, BorderSizePixel = 0, ZIndex = 5}, rel))
+gerak(isi, 1.6, {Size = UDim2.fromScale(1, 1)})
+task.wait(1.8)
+judul:Destroy()
+rel:Destroy()
+
+-- pilih mode
+local panel = bulat(baru("Frame", {AnchorPoint = Vector2.new(0.5, 0.5), Position = tengah, Size = UDim2.fromOffset(260, 216),
+    BackgroundColor3 = Color3.fromRGB(30, 24, 48), BorderSizePixel = 0, ZIndex = 4}, gui), UDim.new(0, 14))
+teks("Pilih mode", 20, UDim2.fromOffset(0, 10), panel)
+local pilih, kartu = 1, {}
+local function tombol(y, t, tinggi)
+    return bulat(baru("TextButton", {Position = UDim2.fromOffset(14, y), Size = UDim2.new(1, -28, 0, tinggi), Text = t,
+        Font = Enum.Font.GothamBold, TextSize = 14, TextColor3 = putih, BorderSizePixel = 0, ZIndex = 6}, panel))
+end
+local function warnai()
+    for i, k in ipairs(kartu) do k.BackgroundColor3 = i == pilih and ungu or Color3.fromRGB(58, 50, 82) end
+end
+for i, m in ipairs(MODE) do
+    kartu[i] = tombol(48 + (i - 1) * 52, m.nama .. "  •  " .. m.info, 44)
+    kartu[i].Activated:Connect(function() pilih = i warnai() end)
+end
+warnai()
+local jalan = tombol(160, "Jalankan", 42)
+jalan.BackgroundColor3 = Color3.fromRGB(40, 140, 75)
+local sibuk = false
+jalan.Activated:Connect(function()
+    if sibuk then return end
+    sibuk = true
+    jalan.Text = "Mengunduh..."
+    local ok, hasil = pcall(function()
+        local fn, err = loadstring(game:HttpGet(BASIS .. MODE[pilih].file))
+        if not fn then error(err) end
+        return fn
+    end)
+    if not ok then
+        warn("SMutasi loader:", hasil)
+        jalan.Text = "Gagal, ketuk lagi"
+        sibuk = false
+        return
+    end
+    gui:Destroy()
+    ;(getgenv and getgenv() or _G).SMDariLoader = true
+    hasil()
+end)
