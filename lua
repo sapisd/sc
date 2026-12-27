@@ -15,12 +15,15 @@ local GIANT_MIN = 900     -- persen minimal agar dianggap Giant
 local TARGET_POHON = 140  -- perkiraan jumlah pohon (untuk tampilan loading)
 local JEDA = 1            -- detik menggabung perubahan sebelum pesan di-update
 local JARAK_POHON = 20    -- jarak (stud) dianggap "dekat pohon"
-local MUTASI = {"Shiny","Wet","Bloom","Electric","Chocolate","Gold","Toxic",
+local TINGGI_MIN = 5      -- pohon lebih pendek dari ini (stud) dianggap sudah dipotong
+local JARAK_DEKAT = 30    -- jarak (stud) untuk peringatan pohon / buah bermutasi
+local GALAKSI_SPLASH, GALAKSI_PANEL, GALAKSI_ORB = true, false, false -- efek galaksi (false = mati)
+local MUTASI = {"Sugarplum","Shiny","Wet","Bloom","Electric","Chocolate","Gold","Toxic",
     "Candy Cane","Diamond","Rainbow","Volcanic","Dark Matter","Frozen","Void",
-    "Astral","Nebula","Divine","Giant"}
+    "Astral","Nebula","Divine","Glitch","Jolly","Giant"}
 local URUT = {}
 for i, m in ipairs(MUTASI) do URUT[m] = i end
-local EMOJI = {Shiny = "✨", Wet = "💧", Bloom = "🌸", Electric = "⚡", Chocolate = "🍫",
+local EMOJI = {Sugarplum = "🍭", Glitch = "👾", Jolly = "🎄", Shiny = "✨", Wet = "💧", Bloom = "🌸", Electric = "⚡", Chocolate = "🍫",
     Gold = "🥇", Toxic = "☣️", ["Candy Cane"] = "🍬", Diamond = "💎", Rainbow = "🌈",
     Volcanic = "🌋", ["Dark Matter"] = "🌑", Frozen = "❄️", Void = "🕳️",
     Astral = "🌌", Nebula = "🔮", Divine = "👼", Giant = "🦍"}
@@ -56,7 +59,7 @@ local function simpan()
     end)
 end
 
-cfg.buka = true -- selalu tampil menu dulu, lalu menutup sendiri
+cfg.buka = false -- mulai dari logo, menu dibuka kalau logo diketuk
 local lama = cfg.pilih
 cfg.pilih = {}
 for _, m in ipairs(MUTASI) do cfg.pilih[m] = lama[m] end
@@ -121,6 +124,8 @@ local gui = Instance.new("ScreenGui")
 gui.Name = "SMutasi"
 gui.ResetOnSpawn = false
 gui.DisplayOrder = 999
+gui.IgnoreGuiInset = true
+pcall(function() gui.ScreenInsets = Enum.ScreenInsets.None end)
 gui.Parent = gethui and gethui() or game:GetService("CoreGui")
 
 local GELAP, ABU, HIJAU, PUTIH = Color3.fromRGB(24,24,30), Color3.fromRGB(45,45,55),
@@ -135,11 +140,12 @@ local PELANGI = ColorSequence.new({
     ColorSequenceKeypoint.new(1, Color3.fromRGB(255, 80, 120)),
 })
 
-local PANEL_W, PANEL_H, ORB = 290, 446, 56
+env.SMW, env.SMH = 290, 446 -- lebar & tinggi menu (field env, bukan local: batas 200)
+local ORB = 56
 local vp = workspace.CurrentCamera and workspace.CurrentCamera.ViewportSize or Vector2.new(800, 600)
 local inset = GuiService:GetGuiInset()
 local layarX, layarY = vp.X, vp.Y - inset.Y
-local skalaDasar = math.clamp((layarY - 16) / PANEL_H, 0.7, 1) * 0.8
+local skalaDasar = math.clamp(math.min((vp.Y - 36) / env.SMH, (vp.X - 36) / env.SMW), 0.5, 1.4)
 
 local function jepit(x, y, w, h)
     return math.clamp(x, 0, math.max(0, layarX - w)), math.clamp(y, 0, math.max(0, layarY - h))
@@ -182,6 +188,280 @@ task.spawn(function()
         end
     end
 end)
+
+-- suara respawn (dari rekaman layar), disimpan sebagai base64
+task.spawn(function()
+    local ambil = getcustomasset or getsynasset
+    if not (ambil and writefile and isfile) then return end
+    local ok, err = pcall(function()
+        local file = "SMSuara_respawn_v1.ogg"
+        if not isfile(file) then
+            local data = table.concat({
+        "T2dnUwACAAAAAAAAAAC9b47YAAAAAMxTb7IBHgF2b3JiaXMAAAAAAQB9AAAAAAAAAPoAAAAAAAC4AU9nZ1MAAAAAAAAAAAAAvW+O2AEAAAD+kgeNDkD/////",
+        "//////////8RA3ZvcmJpcw0AAABMYXZmNjAuMTYuMTAxAQAAAB8AAABlbmNvZGVyPUxhdmM2MC4zMS4xMDIgbGlidm9yYmlzAQV2b3JiaXMiQkNWAQBAAAAk",
+        "cxgqRqVzFoQQGkJQGeMcQs5r7BlCTBGCHDJMW8slc5AhpKBCiFsogdCQVQAAQAAAh0F4FISKQQghhCU9WJKDJz0IIYSIOXgUhGlBCCGEEEIIIYQQQgghhEU5",
+        "aJKDJ0EIHYTjMDgMg+U4+ByERTlYEIMnQegghA9CuJqDrDkIIYQkNUhQgwY56ByEwiwoioLEMLgWhAQ1KIyC5DDI1IMLQoiag0k1+BqEZ0F4FoRpQQghhCRB",
+        "SJCDBkHIGIRGQViSgwY5uBSEy0GoGoQqOQgfhCA0ZBUAkAAAoKIoiqIoChAasgoAyAAAEEBRFMdxHMmRHMmxHAsIDVkFAAABAAgAAKBIiqRIjuRIkiRZkiVZ",
+        "kiVZkuaJqizLsizLsizLMhAasgoASAAAUFEMRXEUBwgNWQUAZAAACKA4iqVYiqVoiueIjgiEhqwCAIAAAAQAABA0Q1M8R5REz1RV17Zt27Zt27Zt27Zt27Zt",
+        "W5ZlGQgNWQUAQAAAENJpZqkGiDADGQZCQ1YBAAgAAIARijDEgNCQVQAAQAAAgBhKDqIJrTnfnOOgWQ6aSrE5HZxItXmSm4q5Oeecc87J5pwxzjnnnKKcWQya",
+        "Ca0555zEoFkKmgmtOeecJ7F50JoqrTnnnHHO6WCcEcY555wmrXmQmo21OeecBa1pjppLsTnnnEi5eVKbS7U555xzzjnnnHPOOeec6sXpHJwTzjnnnKi9uZab",
+        "0MU555xPxunenBDOOeecc84555xzzjnnnCA0ZBUAAAQAQBCGjWHcKQjS52ggRhFiGjLpQffoMAkag5xC6tHoaKSUOggllXFSSicIDVkFAAACAEAIIYUUUkgh",
+        "hRRSSCGFFGKIIYYYcsopp6CCSiqpqKKMMssss8wyyyyzzDrsrLMOOwwxxBBDK63EUlNtNdZYa+4555qDtFZaa621UkoppZRSCkJDVgEAIAAABEIGGWSQUUgh",
+        "hRRiiCmnnHIKKqiA0JBVAAAgAIAAAAAAT/Ic0REd0REd0REd0REd0fEczxElURIlURIt0zI101NFVXVl15Z1Wbd9W9iFXfd93fd93fh1YViWZVmWZVmWZVmW",
+        "ZVmWZVmWIDRkFQAAAgAAIIQQQkghhRRSSCnGGHPMOegklBAIDVkFAAACAAgAAABwFEdxHMmRHEmyJEvSJM3SLE/zNE8TPVEURdM0VdEVXVE3bVE2ZdM1XVM2",
+        "XVVWbVeWbVu2dduXZdv3fd/3fd/3fd/3fd/3fV0HQkNWAQASAAA6kiMpkiIpkuM4jiRJQGjIKgBABgBAAACK4iiO4ziSJEmSJWmSZ3mWqJma6ZmeKqpAaMgq",
+        "AAAQAEAAAAAAAACKpniKqXiKqHiO6IiSaJmWqKmaK8qm7Lqu67qu67qu67qu67qu67qu67qu67qu67qu67qu67qu67quC4SGrAIAJAAAdCRHciRHUiRFUiRH",
+        "coDQkFUAgAwAgAAAHMMxJEVyLMvSNE/zNE8TPdETPdNTRVd0gdCQVQAAIACAAAAAAAAADMmwFMvRHE0SJdVSLVVTLdVSRdVTVVVVVVVVVVVVVVVVVVVVVVVV",
+        "VVVVVVVVVVVVVVVVVVVVTdM0TRMIDVkJAAABAMAchM4tqJBJCS2YiijEJOhSQQcp6M4wgqD3EjmDnMcUOUKQxpZJhJgGQkNWBABRAACAMcgxxBxyzlHqJEXO",
+        "OSodpcY5R6mj1FFKsaYYM0oltlRr45yj1FHqKKUaS4sdpRRjirEAAIAABwCAAAuh0JAVAUAUAACBEFIKKYWUYs4p55BSyjHmHFKKOaecU845KJ2UyjkmnZMS",
+        "KaWcY84p55yUzknlnJPSSSgAACDAAQAgwEIoNGRFABAnAOBwHM2TNE0UJU0TRU8UXdUTRdWVNM00NVFUVU0UTdVUVVkWTdWVJU0zTU0UVVMTRVUVVVOWTVWV",
+        "Zc80bdlUVd0WVVW3ZVv2bVeWdd8zTdkWVdXWTVW1dVeWdd2Vbd2XNM00NVFUVU0UVddUVVs2VdW2NVF0XVFVZVlUVVl2Zde2VVfWdU0UXddTTdkVVVWWVdnV",
+        "ZVWWdV90VV1XXdfXVVf2fdnWfV3WdWEYVdXWTdfVdVV2dV/Wbd+XdV1YJk0zTU0UXVUTRVU1VdW2TVWVbU0UXVdUVVkWTdWVVdn1ddV1bV0TRdcVVVWWRVWV",
+        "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",
+        "k3DTWxhmMUQx8zhcmguBydaopqZoKK1Qzwi3OkYAvihKqEPLVq3Bso2/6UlUeeofbE+fAb7cCRLC4CLFAUBnyWYsJRNi16A1H/qdIoR+ivbxRPu/Lg9PY9LS",
+        "pSOUMlsXO4Uua77+ftqDsKYS3yLHrJ76EX+eXzbz6GocKqLwmGaMu4omO7z+TVi0xhW4mAkidQwaMkR0p4g6tjn07OfqikeRu+ojgiJhDk8LGQWzBWOLNWNs",
+        "m2SuwpRpKsobngsMicxC7uBdJhdv8mMDzpXFaDmoloV4NUcqlvz9e5SUAMhIJCenIbEx7r6ykhVvSv5ezSYJxtWJ0gVjdpFkJH7nqbSC+sQvK/4MqDwj9+w5",
+        "PZwTXD9MnNhzwhirSpIkSYyHvey1z3vvEX/xFiP6jn89jn+O73be/+1vVB/qsPNk9khz6rF3f3le3UyV4uqXNaqxYf0iGappSf7D6j/d3CrAGspmq8vq6vjq",
+        "aUmB5+3Nent7e3t7i5inpqen9cX09PS0vi3J29vb29vbWwTUVp+enp7W52kJ7H35vL29vb29CVhMT09PT09PT0t4Il7f3t7e3t7eHOSLxfT09PT0tA5bvL29",
+        "vb29vb1FWEhVmJ6enp6eXuiw3yKet7e31wiAWpg7pqen8wwansf5c1BuOgAAgAIAAAAAAADAHKoC",
+            })
+            local abjad = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/"
+            local nilai, hasil, sisa, bit = {}, {}, 0, 0
+            for i = 1, 64 do nilai[abjad:sub(i, i)] = i - 1 end
+            for c in data:gmatch("[%w+/]") do
+                sisa, bit = sisa * 64 + nilai[c], bit + 6
+                if bit >= 8 then
+                    bit = bit - 8
+                    table.insert(hasil, string.char(sisa // 2 ^ bit))
+                    sisa = sisa % 2 ^ bit
+                end
+            end
+            writefile(file, table.concat(hasil))
+        end
+        env.SMSuara.respawn = ambil(file)
+    end)
+    if not ok then warn("SMutasi suara respawn:", err) end
+end)
+
+function env.SMSuara.putarRespawn()
+    pcall(function()
+        if not env.SMSuara.respawn then return end
+        local snd = Instance.new("Sound")
+        snd.SoundId, snd.Volume = env.SMSuara.respawn, env.SMSuara.volume
+        snd.Parent = game:GetService("SoundService")
+        snd.Ended:Connect(function() snd:Destroy() end)
+        snd:Play()
+    end)
+end
 
 function env.SMSuara.main(jenis)
     pcall(function()
@@ -318,57 +598,293 @@ end
 
 local koneksi = {}
 
--- Notif kecil melayang di atas layar
-local toastLama = nil
-local function toast(teks, warna)
-    if not aktif then return end
+-- Butiran putih jatuh di dalam sebuah kotak (tanpa transparan)
+function env.SMSalju(induk, jumlah, z)
+    local daftar = {}
+    for i = 1, jumlah do
+        local n = math.random(2, 4)
+        local f = Instance.new("Frame")
+        f.BorderSizePixel, f.BackgroundColor3, f.ZIndex = 0, Color3.new(1, 1, 1), z
+        f.Size = UDim2.fromOffset(n, n)
+        f.Parent = induk
+        daftar[i] = {f = f, x = math.random(), y = math.random(), laju = 0.08 + math.random() * 0.18}
+    end
     task.spawn(function()
-        if toastLama then pcall(function() toastLama:Destroy() end) end
-        local t = buat("TextLabel", {AnchorPoint = Vector2.new(0.5, 0),
-            Position = UDim2.new(0.5, 0, 0, -60), Size = UDim2.fromOffset(230, 28), BackgroundTransparency = 0.4,
-            BackgroundColor3 = Color3.fromRGB(26, 22, 52), Text = teks, TextColor3 = PUTIH,
-            Font = Enum.Font.Arcade, TextSize = 11, TextScaled = false, TextTruncate = Enum.TextTruncate.AtEnd, ZIndex = 50}, gui)
-        sudut(t, 6)
-        garis(t, warna or HIJAU, 1.5, 0.3)
-        toastLama = t
-        tween(t, 0.5, {Position = UDim2.new(0.5, 0, 0, 12)}, Enum.EasingStyle.Back)
-        task.wait(2.6)
-        if t.Parent then
-            tween(t, 0.35, {Position = UDim2.new(0.5, 0, 0, -60), TextTransparency = 1,
-                BackgroundTransparency = 1})
-            task.wait(0.4)
-            t:Destroy()
+        while aktif and induk.Parent do
+            local t = os.clock()
+            for _, k in ipairs(daftar) do
+                k.f.Position = UDim2.fromScale(k.x, (k.y + t * k.laju) % 1.1 - 0.05)
+            end
+            task.wait(0.03)
         end
     end)
 end
 
+-- Notif kecil melayang di atas layar
+local function toast(teks)
+    if aktif and env.SMNotif then env.SMNotif(teks) end
+end
+
+;(function()
+-- ===== Galaksi: cincin nebula berputar + lengan spiral + bintang berkelip =====
+local GAL_BIRU = Color3.fromRGB(70, 130, 255)
+local GAL_CYAN = Color3.fromRGB(130, 225, 255)
+local GAL_PUTIH = Color3.fromRGB(228, 244, 255)
+local GAL_UNGU = Color3.fromRGB(125, 85, 235)
+local GAL_MERAH = Color3.fromRGB(150, 50, 90)
+local POLA_LEBAR = {{0, 1}, {0.2, 0.15}, {0.42, 0.55}, {0.62, 0.08}, {0.82, 0.6}, {1, 1}}
+local POLA_SEMPIT = {{0, 1}, {0.22, 1}, {0.3, 0.05}, {0.36, 1}, {0.62, 1}, {0.7, 0.1}, {0.74, 1}, {1, 1}}
+
+local function urutanTransparan(pola, lemah)
+    local k = {}
+    for _, p in ipairs(pola) do
+        table.insert(k, NumberSequenceKeypoint.new(p[1], lemah + (1 - lemah) * p[2]))
+    end
+    return NumberSequence.new(k)
+end
+
+-- induk  : tempat galaksi digambar
+-- o      : diameter, pusat, cerah (0-1), ringan, lengan, titik, jari, bintang, meteor, masuk, berhenti
+local function galaksi(induk, o)
+    o = o or {}
+    local D = o.diameter or 300
+    local cerah = o.cerah or 1
+    local ringan = o.ringan
+    local berhenti = o.berhenti or function() return false end
+    local function tr(t) return 1 - (1 - t) * cerah end
+
+    -- bintang kecil berkelip di latar (di belakang galaksi)
+    for _ = 1, (o.bintang or 0) do
+        local u = math.random(1, 3)
+        local b = buat("Frame", {Position = UDim2.fromScale(math.random(), math.random()),
+            Size = UDim2.fromOffset(u, u),
+            BackgroundColor3 = Color3.fromHSV(0.52 + math.random() * 0.2, math.random() * 0.35, 1),
+            BackgroundTransparency = tr(math.random() * 0.4)}, induk)
+        bulat(b)
+        TS:Create(b, TweenInfo.new(0.8 + math.random() * 2, Enum.EasingStyle.Sine,
+            Enum.EasingDirection.InOut, -1, true, math.random() * 2),
+            {BackgroundTransparency = 0.95}):Play()
+    end
+
+    local akar = buat("Frame", {AnchorPoint = Vector2.new(0.5, 0.5),
+        Position = o.pusat or UDim2.fromScale(0.5, 0.5),
+        Size = UDim2.fromOffset(D, D), BackgroundTransparency = 1}, induk)
+    local skala = Instance.new("UIScale")
+    skala.Scale = o.masuk and 0.05 or 1
+    skala.Parent = akar
+
+    local function lingkaran(ukuran)
+        local f = buat("Frame", {AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5),
+            Size = UDim2.fromOffset(ukuran, ukuran), BackgroundTransparency = 1}, akar)
+        bulat(f)
+        return f
+    end
+
+    local function putar(f, detik, arah, awal)
+        awal = awal or 0
+        f.Rotation = awal
+        TS:Create(f, TweenInfo.new(detik, Enum.EasingStyle.Linear, Enum.EasingDirection.Out, -1),
+            {Rotation = awal + 360 * arah}):Play()
+    end
+
+    -- kabut nebula (awan warna lembut yang berputar)
+    local function kabut(ukuran, w1, w2, detik, arah, dasar)
+        local f = lingkaran(ukuran)
+        f.BackgroundColor3 = PUTIH
+        f.BackgroundTransparency = tr(dasar)
+        local g = Instance.new("UIGradient")
+        g.Color = ColorSequence.new(w1, w2)
+        g.Transparency = NumberSequence.new({
+            NumberSequenceKeypoint.new(0, 1),
+            NumberSequenceKeypoint.new(0.35, 0),
+            NumberSequenceKeypoint.new(0.65, 0.3),
+            NumberSequenceKeypoint.new(1, 1),
+        })
+        g.Parent = f
+        putar(f, detik, arah)
+        return f
+    end
+    kabut(D * 1.18, GAL_BIRU, GAL_UNGU, 46, 1, 0.8)
+    kabut(D * 0.98, GAL_CYAN, GAL_BIRU, 38, -1, 0.78)
+    if not ringan then kabut(D * 0.8, GAL_UNGU, GAL_MERAH, 60, 1, 0.74) end
+
+    -- lengan spiral dari titik-titik bintang
+    local lengan = buat("Frame", {AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5),
+        Size = UDim2.fromOffset(D * 1.8, D * 1.8), BackgroundTransparency = 1}, akar)
+    local R = D * (o.jari or 0.9)
+    local r0 = D * 0.24
+    local nLengan = o.lengan or 3
+    local nTitik = o.titik or 26
+    for a = 0, nLengan - 1 do
+        for i = 1, nTitik do
+            local t = i / nTitik
+            local r = r0 + (R - r0) * (t ^ 0.85)
+            local th = t * 4.2 + a * (2 * math.pi / nLengan) + (math.random() - 0.5) * 0.4
+            local u = math.max(1.5, 4.5 - 3 * t + math.random() * 1.2)
+            local d = buat("Frame", {AnchorPoint = Vector2.new(0.5, 0.5),
+                Position = UDim2.new(0.5, math.cos(th) * r, 0.5, math.sin(th) * r),
+                Size = UDim2.fromOffset(u, u),
+                BackgroundColor3 = GAL_PUTIH:Lerp(GAL_UNGU, t),
+                BackgroundTransparency = tr(0.08 + 0.5 * t * math.random())}, lengan)
+            bulat(d)
+        end
+    end
+    -- debu bintang acak di antara lengan
+    for _ = 1, math.floor(nLengan * nTitik * 0.6) do
+        local th = math.random() * 2 * math.pi
+        local r = r0 + (R - r0) * (math.random() ^ 1.4)
+        local u = math.random(1, 2)
+        local d = buat("Frame", {AnchorPoint = Vector2.new(0.5, 0.5),
+            Position = UDim2.new(0.5, math.cos(th) * r, 0.5, math.sin(th) * r),
+            Size = UDim2.fromOffset(u, u),
+            BackgroundColor3 = GAL_CYAN:Lerp(GAL_UNGU, math.random()),
+            BackgroundTransparency = tr(0.5 + math.random() * 0.35)}, lengan)
+        bulat(d)
+    end
+    putar(lengan, 75, 1)
+
+    -- cincin nebula berputar (busur terang yang berjalan mengelilingi lubang hitam)
+    local function cincinNebula(ukuran, tebal, w1, w2, detik, arah, lemah, pola)
+        local f = lingkaran(ukuran)
+        local s = Instance.new("UIStroke")
+        s.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
+        s.Thickness = tebal
+        s.Color = PUTIH
+        s.Transparency = 1 - cerah
+        s.Parent = f
+        local g = Instance.new("UIGradient")
+        g.Color = ColorSequence.new(w1, w2)
+        g.Transparency = urutanTransparan(pola, lemah)
+        g.Parent = s
+        putar(f, detik, arah, math.random(0, 359))
+        return f
+    end
+    cincinNebula(D * 1.00, 5, GAL_BIRU, GAL_UNGU, 38, 1, 0.35, POLA_LEBAR)
+    cincinNebula(D * 0.92, 14, GAL_UNGU, GAL_BIRU, 52, -1, 0.82, POLA_LEBAR)
+    cincinNebula(D * 0.84, 9, GAL_BIRU, GAL_CYAN, 30, 1, 0.55, POLA_LEBAR)
+    cincinNebula(D * 0.76, 4, GAL_CYAN, GAL_PUTIH, 22, -1, 0.15, POLA_LEBAR)
+    if not ringan then
+        cincinNebula(D * 0.70, 2, GAL_PUTIH, GAL_CYAN, 16, 1, 0.0, POLA_SEMPIT)
+        cincinNebula(D * 0.58, 8, GAL_BIRU, GAL_MERAH, 44, 1, 0.78, POLA_LEBAR)
+        cincinNebula(D * 0.50, 3, GAL_CYAN, GAL_BIRU, 12, -1, 0.0, POLA_SEMPIT)
+        cincinNebula(D * 0.44, 2, GAL_PUTIH, GAL_PUTIH, 9, 1, 0.2, POLA_SEMPIT)
+    end
+
+    -- sinar kilau yang berputar pelan
+    if not ringan then
+        for i = 1, 4 do
+            local s = buat("Frame", {AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5),
+                Size = UDim2.fromOffset(D * 1.6, 2), BackgroundColor3 = GAL_PUTIH,
+                BackgroundTransparency = 0.78}, akar)
+            local g = Instance.new("UIGradient")
+            g.Transparency = NumberSequence.new({
+                NumberSequenceKeypoint.new(0, 1),
+                NumberSequenceKeypoint.new(0.5, 0),
+                NumberSequenceKeypoint.new(1, 1),
+            })
+            g.Parent = s
+            putar(s, 55 + i * 9, (i % 2 == 0) and -1 or 1, i * 45)
+        end
+    end
+
+    -- lubang hitam di tengah: pinggirannya berdenyut
+    local halo = lingkaran(D * 0.4)
+    local sHalo = garis(halo, GAL_BIRU, 12, tr(0.65))
+    TS:Create(sHalo, TweenInfo.new(1.4, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut, -1, true),
+        {Transparency = tr(0.92)}):Play()
+    local inti = lingkaran(D * 0.36)
+    inti.BackgroundColor3 = Color3.fromRGB(1, 2, 8)
+    inti.BackgroundTransparency = 0.02
+    local sInti = garis(inti, GAL_CYAN, 3, tr(0.15))
+    TS:Create(sInti, TweenInfo.new(1.1, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut, -1, true),
+        {Thickness = 7}):Play()
+
+    -- bintang jatuh
+    if o.meteor then
+        task.spawn(function()
+            while true do
+                task.wait(1.2 + math.random() * 2.5)
+                if berhenti() then break end
+                local ok = pcall(function()
+                    local ukur = induk.AbsoluteSize
+                    local W = ukur.X > 0 and ukur.X or 800
+                    local H = ukur.Y > 0 and ukur.Y or 400
+                    local sdt = math.rad(25)
+                    local sx = math.random() * W * 0.6
+                    local sy = math.random() * H * 0.45
+                    local ex = sx + math.cos(sdt) * W * 0.55
+                    local ey = sy + math.sin(sdt) * W * 0.55
+                    local m = buat("Frame", {AnchorPoint = Vector2.new(1, 0.5),
+                        Position = UDim2.fromOffset(sx, sy), Size = UDim2.fromOffset(90, 2), Rotation = 25,
+                        BackgroundColor3 = GAL_PUTIH, BackgroundTransparency = 0, ZIndex = 0}, induk)
+                    bulat(m)
+                    local g = Instance.new("UIGradient")
+                    g.Transparency = NumberSequence.new({
+                        NumberSequenceKeypoint.new(0, 1),
+                        NumberSequenceKeypoint.new(1, 0),
+                    })
+                    g.Parent = m
+                    tween(m, 0.9, {Position = UDim2.fromOffset(ex, ey), BackgroundTransparency = 1},
+                        Enum.EasingStyle.Quad)
+                    task.delay(1, function() m:Destroy() end)
+                end)
+                if not ok then break end
+            end
+        end)
+    end
+
+    local h = {akar = akar, skala = skala}
+    if o.masuk then
+        tween(skala, o.masuk, {Scale = 1}, Enum.EasingStyle.Back)
+    end
+    function h.sedot(dur)
+        tween(skala, dur, {Scale = 3.2}, Enum.EasingStyle.Quint, Enum.EasingDirection.In)
+    end
+    return h
+end
+
 -- ===== Bola "S" (saat diminimize) =====
 cfg.x, cfg.y = jepit(cfg.x, cfg.y,
-    cfg.buka and PANEL_W * skalaDasar or ORB, cfg.buka and PANEL_H * skalaDasar or ORB)
+    cfg.buka and env.SMW * skalaDasar or ORB, cfg.buka and env.SMH * skalaDasar or ORB)
 
 local root = buat("Frame", {Position = UDim2.fromOffset(cfg.x, cfg.y),
     Size = UDim2.fromOffset(ORB, ORB), BackgroundTransparency = 1, Visible = false}, gui)
 
 local orbWrap = buat("Frame", {Size = UDim2.fromOffset(ORB, ORB), BackgroundTransparency = 1,
-    Visible = not cfg.buka}, root)
+    Visible = true}, root)
 
-local cincin = buat("Frame", {AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5),
-    Size = UDim2.fromOffset(ORB, ORB), BackgroundTransparency = 1}, orbWrap)
-bulat(cincin)
-local sCincin = garis(cincin, Color3.fromRGB(170, 140, 255), 3, 0.2)
-TS:Create(cincin, TweenInfo.new(1.8, Enum.EasingStyle.Quad, Enum.EasingDirection.Out, -1),
-    {Size = UDim2.fromOffset(ORB + 44, ORB + 44)}):Play()
-TS:Create(sCincin, TweenInfo.new(1.8, Enum.EasingStyle.Quad, Enum.EasingDirection.Out, -1),
-    {Transparency = 1}):Play()
+local skKotak = Instance.new("UIScale")
+skKotak.Parent = orbWrap
 
-local logo = buat("TextButton", {Size = UDim2.fromOffset(ORB, ORB), Text = "S",
-    Font = Enum.Font.GothamBlack, TextSize = 34, TextColor3 = PUTIH, BackgroundColor3 = UNGU}, orbWrap)
-bulat(logo)
-local gradLogo = gradasi(logo, PUTIH, Color3.fromRGB(190, 170, 255), 45)
-garis(logo, PUTIH, 2, 0.35)
+local logo = buat("TextButton", {Size = UDim2.fromOffset(ORB, ORB), Text = "", AutoButtonColor = false,
+    BackgroundColor3 = Color3.fromRGB(105, 195, 255)}, orbWrap)
+sudut(logo, 11)
+local gradLogo = Instance.new("UIGradient") -- tidak dipasang
+garis(logo, Color3.fromRGB(0, 0, 0), 3).LineJoinMode = Enum.LineJoinMode.Round
 local skLogo = animasi(logo, true)
-TS:Create(logo, TweenInfo.new(1.3, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut, -1, true),
-    {Position = UDim2.fromOffset(0, -5)}):Play()
+env.SMSalju(logo, 16, 2)
+
+-- bingkai dalam bergradasi hitam, seperti tombol Pertanian
+do
+    local dalam = buat("Frame", {Position = UDim2.fromOffset(4, 4), Size = UDim2.new(1, -8, 1, -8),
+        BackgroundTransparency = 1, ZIndex = 4}, logo)
+    local st = garis(dalam, Color3.new(0, 0, 0), 4)
+    local g = Instance.new("UIGradient")
+    g.Rotation = 90
+    g.Transparency = NumberSequence.new(0.7, 0.3) -- atas tipis, bawah lebih gelap
+    g.Parent = st
+    -- ikuti bentuk sudut logo (kotak / bulat)
+    local luar, dlm = logo:FindFirstChildOfClass("UICorner"), dalam:FindFirstChildOfClass("UICorner")
+        or Instance.new("UICorner", dalam)
+    if luar then
+        local function samakan()
+            local r = luar.CornerRadius
+            dlm.CornerRadius = r.Scale > 0 and r or UDim.new(0, math.max(r.Offset - 4, 0))
+        end
+        table.insert(koneksi or {}, luar:GetPropertyChangedSignal("CornerRadius"):Connect(samakan))
+        samakan()
+    end
+end
 
 local badge = buat("TextLabel", {Position = UDim2.fromOffset(ORB - 22, -6), Size = UDim2.fromOffset(26, 26),
     BackgroundColor3 = Color3.fromRGB(255, 70, 90), Text = "1", TextColor3 = PUTIH,
@@ -387,51 +903,68 @@ local function tambahBadge()
 end
 
 -- ===== Panel utama =====
-wadah = buat("Frame", {Size = UDim2.fromOffset(PANEL_W, PANEL_H), BackgroundTransparency = 1,
-    Visible = cfg.buka}, root)
+wadah = buat("Frame", {AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5),
+    Size = UDim2.fromOffset(env.SMW, env.SMH), BackgroundTransparency = 1, Active = true,
+    Visible = cfg.buka}, gui)
 skPanel.Parent = wadah
 
 local bingkai = buat("Frame", {Size = UDim2.fromScale(1, 1), BackgroundColor3 = PUTIH}, wadah)
 sudut(bingkai, 20)
 local gradBingkai = Instance.new("UIGradient")
 gradBingkai.Color = PELANGI
-bingkai.BackgroundTransparency = 1
-local garisBingkai = garis(bingkai, PUTIH, 2, 0.25)
-gradBingkai.Parent = garisBingkai
+bingkai.BackgroundColor3 = Color3.fromRGB(30, 90, 195)
+local garisBingkai = garis(bingkai, Color3.new(0, 0, 0), 5)
+garisBingkai.LineJoinMode = Enum.LineJoinMode.Round
 
-local panel = buat("CanvasGroup", {Position = UDim2.fromOffset(2, 2), Size = UDim2.new(1, -4, 1, -4),
+local panel = buat("Frame", {Position = UDim2.fromOffset(4, 4), Size = UDim2.new(1, -8, 1, -8),
     BackgroundColor3 = PUTIH}, wadah)
-sudut(panel, 18)
-local gradPanel = gradasi(panel, Color3.fromRGB(40, 52, 86), Color3.fromRGB(14, 18, 28), 90)
+sudut(panel, 16)
+local gradPanel = gradasi(panel, Color3.fromRGB(105, 195, 255), Color3.fromRGB(60, 150, 235), 90)
 
 -- Bintang-bintang melayang di belakang isi
-local partikel = buat("Frame", {Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1}, panel)
-local SIMBOL = {"■", "▪"}
-for i = 1, 9 do
-    local s = buat("TextLabel", {Size = UDim2.fromOffset(20, 20), BackgroundTransparency = 1,
-        Text = SIMBOL[math.random(1, #SIMBOL)], TextSize = math.random(10, 18),
-        TextColor3 = Color3.fromHSV(math.random(), 0.45, 1), TextTransparency = 1}, partikel)
-    task.spawn(function()
-        task.wait(math.random() * 3)
-        while aktif do
-            if wadah.Visible then
-                local x = math.random(10, PANEL_W - 30)
-                s.Position = UDim2.fromOffset(x, PANEL_H - 24)
-                s.TextTransparency = 0.3
-                local dur = 3 + math.random() * 3
-                tween(s, dur, {Position = UDim2.fromOffset(x + math.random(-30, 30), 40),
-                    TextTransparency = 1}, Enum.EasingStyle.Sine)
-                task.wait(dur + math.random() * 1.5)
-            else
-                task.wait(1)
+local partikel = buat("Frame", {Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1,
+    ClipsDescendants = true}, panel)
+
+-- Latar biru bergradasi pixel
+;(function()
+    local KOL, BAR = 20, 30
+    local warna = {Color3.fromRGB(135, 210, 255), Color3.fromRGB(105, 188, 250), Color3.fromRGB(80, 163, 242),
+        Color3.fromRGB(60, 138, 230), Color3.fromRGB(44, 114, 214), Color3.fromRGB(30, 90, 195)}
+    local latar = Instance.new("Frame")
+    latar.BackgroundTransparency, latar.Size, latar.ZIndex = 1, UDim2.fromScale(1, 1), -1
+    for y = 0, BAR - 1 do
+        for x = 0, KOL - 1 do
+            -- kotak paling pojok dilewati supaya sudut tetap bulat
+            if not ((x == 0 or x == KOL - 1) and (y == 0 or y == BAR - 1)) then
+                local t = y / (BAR - 1) * (#warna - 1)
+                local i = math.floor(t)
+                -- pola selang-seling di perbatasan warna
+                local ambang = ({0.2, 0.6, 0.8, 0.4})[(x % 2) + (y % 2) * 2 + 1]
+                if t - i > ambang then i = i + 1 end
+                local f = Instance.new("Frame")
+                f.BorderSizePixel, f.BackgroundColor3 = 0, warna[math.min(i + 1, #warna)]
+                f.Position = UDim2.fromScale(x / KOL, y / BAR)
+                f.Size = UDim2.new(1 / KOL, 1, 1 / BAR, 1)
+                if x == KOL - 1 then f.Size = UDim2.new(1 / KOL, 0, f.Size.Y.Scale, f.Size.Y.Offset) end
+                if y == BAR - 1 then f.Size = UDim2.new(f.Size.X.Scale, f.Size.X.Offset, 1 / BAR, 0) end
+                f.Parent = latar
             end
         end
-    end)
+    end
+    latar.Parent = panel
+end)()
+if GALAKSI_PANEL then
+    local okG, errG = pcall(galaksi, partikel, {diameter = 300, pusat = UDim2.fromScale(0.5, 0.56),
+        ringan = true, lengan = 3, titik = 12, cerah = 0.42})
+    if not okG then warn("SMutasi galaksi panel:", errG) end
 end
+local SIMBOL = {"■", "▪"}
+env.SMSalju(partikel, 30, 1)
 
--- Header (tarik di sini untuk memindah panel)
+-- Header (menu terkunci di tengah)
 local header = buat("Frame", {Size = UDim2.new(1, 0, 0, 52), BackgroundColor3 = PUTIH, Active = true}, panel)
-gradasi(header, Color3.fromRGB(78, 92, 160), Color3.fromRGB(30, 40, 68), 0)
+gradasi(header, Color3.fromRGB(45, 125, 225), Color3.fromRGB(28, 90, 185), 0)
+sudut(header, 16)
 
 local judul = buat("TextLabel", {Position = UDim2.fromOffset(12, 4), Size = UDim2.new(1, -86, 0, 28),
     BackgroundTransparency = 1, Text = "✨ S MUTASI", TextColor3 = PUTIH, Font = Enum.Font.Arcade,
@@ -446,7 +979,7 @@ local subJudul = buat("TextLabel", {Position = UDim2.fromOffset(12, 31), Size = 
 
 -- Tombol minimize BESAR supaya gampang dipencet
 local kecilkan = buat("TextButton", {Position = UDim2.new(1, -64, 0, 7), Size = UDim2.fromOffset(56, 38),
-    Text = "🔽", Font = Enum.Font.GothamBlack, TextSize = 20, TextColor3 = PUTIH,
+    Text = "X", Font = Enum.Font.GothamBlack, TextSize = 20, TextColor3 = PUTIH,
     BackgroundColor3 = PUTIH, ZIndex = 3}, header)
 gradasi(kecilkan, Color3.fromRGB(255, 110, 130), Color3.fromRGB(200, 50, 90), 90)
 garis(kecilkan, PUTIH, 1.5, 0.5)
@@ -465,8 +998,7 @@ end)
 -- Profil pemain di pojok kanan bawah: foto, nama, username
 do
     local kartu = buat("Frame", {AnchorPoint = Vector2.new(1, 1), Position = UDim2.new(1, -8, 1, -6),
-        Size = UDim2.fromOffset(110, 86), BackgroundColor3 = Color3.fromRGB(28, 24, 56),
-        BackgroundTransparency = 0.2}, panel)
+        Size = UDim2.fromOffset(110, 86), BackgroundColor3 = Color3.fromRGB(22, 70, 145)}, panel)
     garis(kartu, PUTIH, 1, 0.75)
     local foto = buat("ImageLabel", {AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0, 4),
         Size = UDim2.fromOffset(48, 48), BackgroundColor3 = ABU,
@@ -484,7 +1016,7 @@ end
 -- Kolom bawah abu-abu + info sesi di sebelah profil
 do
     local kolom = buat("Frame", {Position = UDim2.new(0, 4, 0, 352), Size = UDim2.new(1, -8, 1, -354),
-        BackgroundColor3 = Color3.fromRGB(120, 122, 132), BackgroundTransparency = 0.6, ZIndex = 0}, panel)
+        BackgroundColor3 = Color3.fromRGB(28, 90, 185), ZIndex = 0}, panel)
     sudut(kolom, 12)
     garis(kolom, PUTIH, 1, 0.8)
 
@@ -493,7 +1025,9 @@ do
             BackgroundTransparency = 1, Text = "", TextColor3 = PUTIH, Font = Enum.Font.GothamBold,
             TextSize = 11, TextXAlignment = Enum.TextXAlignment.Left}, panel)
     end
-    local lamaMain, fpsPing, jam = baris(380), baris(398), baris(416)
+    local lamaMain, fpsPing, jam = baris(375), baris(391), baris(407)
+    local tanda = baris(424)
+    tanda.Text, tanda.TextColor3 = "🎵 tt:@sapishaja1", Color3.fromRGB(150, 230, 255)
 
     local mulai, frame = os.clock(), 0
     table.insert(koneksi, RunService.RenderStepped:Connect(function() frame = frame + 1 end))
@@ -517,7 +1051,7 @@ end
 -- Tab bar
 local pilihTab
 local tabBar = buat("Frame", {Position = UDim2.fromOffset(8, 58), Size = UDim2.fromOffset(270, 32),
-    BackgroundColor3 = Color3.fromRGB(28, 24, 56)}, panel)
+    BackgroundColor3 = Color3.fromRGB(22, 70, 145)}, panel)
 sudut(tabBar, 10)
 local pilTab = buat("Frame", {Position = UDim2.fromOffset(2, 2), Size = UDim2.fromOffset(86, 28),
     BackgroundColor3 = PUTIH}, tabBar)
@@ -573,16 +1107,16 @@ end
 local chipSk, chipGambar = {}, {}
 for _, nama in ipairs(MUTASI) do
     local b = buat("TextButton", {Font = Enum.Font.GothamBold, TextSize = 12, TextColor3 = PUTIH,
-        BackgroundColor3 = Color3.fromRGB(52, 48, 84)}, daftarChip)
+        BackgroundColor3 = Color3.fromRGB(35, 95, 180)}, daftarChip)
     gradasi(b, PUTIH, REDUP, 90)
-    local sb = garis(b, Color3.fromRGB(90, 85, 130), 1.2, 0.3)
+    local sb = garis(b, Color3.fromRGB(12, 34, 74), 1.2, 0.3)
     local sk = animasi(b)
     table.insert(chipSk, sk)
     local function gambar(anim)
         local on = cfg.pilih[nama]
         b.Text = (on and "✓ " or "") .. (EMOJI[nama] or "•") .. " " .. nama
-        local warna = on and Color3.fromRGB(46, 190, 110) or Color3.fromRGB(52, 48, 84)
-        local wStroke = on and Color3.fromRGB(150, 255, 200) or Color3.fromRGB(90, 85, 130)
+        local warna = on and Color3.fromRGB(46, 190, 110) or Color3.fromRGB(35, 95, 180)
+        local wStroke = on and Color3.fromRGB(150, 255, 200) or Color3.fromRGB(12, 34, 74)
         if anim then
             tween(b, 0.25, {BackgroundColor3 = warna})
             tween(sb, 0.25, {Color = wStroke})
@@ -615,7 +1149,24 @@ local function setSemua(on)
     if perbaruiPesan then perbaruiPesan() end
 end
 tombolSemua.Activated:Connect(function() setSemua(true) end)
-tombolKosong.Activated:Connect(function() setSemua(false) end)
+-- "Kosong" harus diketuk dua kali supaya tidak terhapus karena kepencet
+do
+    local siap = 0
+    tombolKosong.Activated:Connect(function()
+        if os.clock() < siap then
+            siap = 0
+            tombolKosong.Text = "Kosong"
+            setSemua(false)
+            return
+        end
+        local batas = os.clock() + 2.5
+        siap = batas
+        tombolKosong.Text = "Yakin?"
+        task.delay(2.5, function()
+            if siap == batas then tombolKosong.Text = "Kosong" end
+        end)
+    end)
+end
 
 local function munculChip()
     for i, sk in ipairs(chipSk) do
@@ -683,7 +1234,7 @@ buat("TextLabel", {Position = UDim2.fromOffset(4, 0), Size = UDim2.fromOffset(26
     Font = Enum.Font.GothamBold, TextSize = 12, TextXAlignment = Enum.TextXAlignment.Left}, halSetelan)
 
 local kotak = buat("TextBox", {Position = UDim2.fromOffset(0, 22), Size = UDim2.fromOffset(270, 40),
-    BackgroundColor3 = Color3.fromRGB(36, 32, 70), TextColor3 = PUTIH,
+    BackgroundColor3 = Color3.fromRGB(22, 70, 145), TextColor3 = PUTIH,
     PlaceholderColor3 = Color3.fromRGB(150, 145, 180), Font = Enum.Font.Gotham, TextSize = 11,
     PlaceholderText = "https://discord.com/api/webhooks/...", Text = cfg.webhook,
     ClearTextOnFocus = false, ClipsDescendants = true}, halSetelan)
@@ -708,14 +1259,14 @@ local tabAktif = 1
 pilihTab = function(n, cepat)
     tabAktif = n
     for i, h in ipairs(halamanList) do
-        local target = UDim2.fromOffset((i - n) * 270, 0)
+        local target = UDim2.fromOffset((i - n) * (env.SMW - 20), 0)
         if cepat then
             h.Position = target
         else
             tween(h, 0.4, {Position = target}, Enum.EasingStyle.Quint)
         end
     end
-    local pos = UDim2.fromOffset(2 + (n - 1) * 90, 2)
+    local pos = UDim2.fromOffset(2 + (n - 1) * (env.SMW - 20) / 3, 2)
     if cepat then
         pilTab.Position = pos
     else
@@ -728,38 +1279,46 @@ pilihTab = function(n, cepat)
         if n == 1 then munculChip() elseif n == 2 then animKartu() end
     end
 end
-pilihTab(1, true)
+pilihTab(2, true)
 
--- ===== Geser & buka/tutup =====
-local seret, mulai, awal, bergeser
-local function bisaSeret(obj)
-    obj.InputBegan:Connect(function(i)
-        if i.UserInputType == Enum.UserInputType.Touch
-        or i.UserInputType == Enum.UserInputType.MouseButton1 then
-            seret, mulai, awal, bergeser = i, i.Position, root.Position, false
+-- ===== Tombol menu terkunci di samping Pertanian =====
+;(function()
+    local function letak()
+        local layar = gui.AbsoluteSize
+        local pusat = {}
+        for _, o in ipairs(player.PlayerGui:GetDescendants()) do
+            if (o:IsA("TextLabel") or o:IsA("TextButton")) and (o.Text == "Pertanian" or o.Text == "Pangkalan")
+                and o.AbsoluteSize.X > 2 then
+                local c = o.AbsolutePosition - gui.AbsolutePosition + o.AbsoluteSize / 2
+                if c.Y > 0 and c.Y < layar.Y * 0.3 then pusat[o.Text] = c end
+            end
+        end
+        local a, b = pusat.Pangkalan, pusat.Pertanian
+        if a and b and b.X - a.X >= 40 then
+            local jarak = b.X - a.X
+            local sisi = jarak * 0.36
+            return layar.X / 2 + jarak + 6, b.Y - sisi / 2, sisi
+        end
+    end
+    local function pasang(x, y, sisi)
+        root.Position = UDim2.fromOffset(x, y)
+        skKotak.Scale = sisi / ORB
+    end
+    task.spawn(function()
+        local ketemu = false
+        while aktif do
+            local ok, x, y, sisi = pcall(letak)
+            if ok and x then
+                ketemu = true
+                pasang(x, y, sisi)
+            elseif not ketemu then -- perkiraan sebelum tombol game terbaca
+                local v = gui.AbsoluteSize
+                pasang(v.X * 0.646, v.Y * 0.028, v.Y * 0.113)
+            end
+            task.wait(0.5)
         end
     end)
-end
-bisaSeret(logo)
-bisaSeret(header)
-
-table.insert(koneksi, UIS.InputChanged:Connect(function(i)
-    if seret and (i == seret or i.UserInputType == Enum.UserInputType.MouseMovement) then
-        local d = i.Position - mulai
-        if d.Magnitude > 8 then bergeser = true end
-        local w = wadah.Visible and PANEL_W * skalaDasar or ORB
-        local h = wadah.Visible and PANEL_H * skalaDasar or ORB
-        local x, y = jepit(awal.X.Offset + d.X, awal.Y.Offset + d.Y, w, h)
-        root.Position = UDim2.fromOffset(x, y)
-    end
-end))
-table.insert(koneksi, UIS.InputEnded:Connect(function(i)
-    if seret and i.UserInputType == seret.UserInputType then
-        seret = nil
-        cfg.x, cfg.y = root.Position.X.Offset, root.Position.Y.Offset
-        simpan()
-    end
-end))
+end)()
 
 local versi = 0
 local function bukaPanel(buka)
@@ -767,42 +1326,167 @@ local function bukaPanel(buka)
     local v = versi
     cfg.buka = buka
     simpan()
+    local tengah = UDim2.fromScale(0.5, 0.5)
+    -- titik awal / akhir: sepertiga jalan ke arah logo, supaya geraknya mengalir
+    local p = logo.AbsolutePosition + logo.AbsoluteSize / 2 - gui.AbsolutePosition - gui.AbsoluteSize / 2
+    local arahLogo = UDim2.new(0.5, p.X * 0.35, 0.5, p.Y * 0.35)
+    -- menu dipinjamkan ke CanvasGroup selama animasi supaya bisa memudar utuh
+    local lapis = gui:FindFirstChild("SMLapisAnim")
+    local awal = 1
+    if lapis then
+        awal = lapis.GroupTransparency
+    else
+        lapis = Instance.new("CanvasGroup")
+        lapis.Name, lapis.BackgroundTransparency = "SMLapisAnim", 1
+        lapis.AnchorPoint = Vector2.new(0.5, 0.5)
+        lapis.Size = UDim2.fromOffset((env.SMW + 30) * skalaDasar, (env.SMH + 30) * skalaDasar)
+        lapis.Position = buka and arahLogo or tengah
+        awal = buka and 1 or 0
+        lapis.Parent = gui
+    end
+    lapis.GroupTransparency = awal
+    wadah.Parent, wadah.Position = lapis, tengah
+    local function selesai()
+        if v ~= versi then return end
+        wadah.Parent = gui
+        wadah.Visible = cfg.buka and root.Visible
+        lapis:Destroy()
+    end
     if buka then
         badgeN = 0
         badge.Visible = false
-        -- logo langsung hilang, panel langsung muncul
-        orbWrap.Visible = false
-        -- jaga supaya panel tidak keluar layar
-        local x, y = jepit(root.Position.X.Offset, root.Position.Y.Offset,
-            PANEL_W * skalaDasar, PANEL_H * skalaDasar)
-        tween(root, 0.3, {Position = UDim2.fromOffset(x, y)})
-        cfg.x, cfg.y = x, y
         wadah.Visible = true
-        skPanel.Scale = 0.35
-        panel.GroupTransparency = 1
-        garisBingkai.Transparency = 1
-        tween(skPanel, 0.3, {Scale = skalaDasar}, Enum.EasingStyle.Back)
-        tween(panel, 0.18, {GroupTransparency = 0})
-        tween(garisBingkai, 0.35, {Transparency = 0.25})
-        if tabAktif == 1 then munculChip() elseif tabAktif == 2 then animKartu() end
+        skPanel.Scale = skalaDasar * 0.65
+        garisBingkai.Transparency = 0
+        tween(lapis, 0.2, {GroupTransparency = 0}, Enum.EasingStyle.Sine)
+        tween(lapis, 0.5, {Position = tengah}, Enum.EasingStyle.Quint)
+        tween(skPanel, 0.5, {Scale = skalaDasar}, Enum.EasingStyle.Back)
+        task.delay(0.52, selesai)
     else
-        tween(skPanel, 0.17, {Scale = 0.05}, Enum.EasingStyle.Quad, Enum.EasingDirection.In)
-        tween(panel, 0.22, {GroupTransparency = 1})
-        tween(garisBingkai, 0.22, {Transparency = 1})
-        task.delay(0.18, function()
-            if v ~= versi then return end
-            wadah.Visible = false
-            orbWrap.Visible = true
-            skLogo.Scale = 0.2
-            tween(skLogo, 0.25, {Scale = 1}, Enum.EasingStyle.Back)
-        end)
+        tween(lapis, 0.32, {Position = arahLogo}, Enum.EasingStyle.Quart, Enum.EasingDirection.InOut)
+        tween(lapis, 0.3, {GroupTransparency = 1}, Enum.EasingStyle.Sine, Enum.EasingDirection.In)
+        tween(skPanel, 0.32, {Scale = skalaDasar * 0.65}, Enum.EasingStyle.Back, Enum.EasingDirection.In)
+        task.delay(0.33, selesai)
     end
 end
-logo.Activated:Connect(function()
-    if bergeser then bergeser = false return end
-    bukaPanel(true)
-end)
+
+logo.Activated:Connect(function() bukaPanel(not cfg.buka) end)
 kecilkan.Activated:Connect(function() bukaPanel(false) end)
+
+-- Ganti tema: warna biru menu diubah ke warna tema
+do
+    local TEMA = { -- {nama, hue (nil = asli), pengali saturasi, pengali terang}
+        {"Biru"}, {"Galaksi", 0.74, 1, 0.8}, {"Sakura", 0.92, 0.7, 1.05},
+        {"Hutan", 0.37, 0.9, 0.75}, {"Lava", 0.01, 1, 0.85}, {"Malam", 0.65, 0.8, 0.42},
+    }
+    local tema = TEMA[1]
+    local asli, pasang, dipantau = {}, {}, setmetatable({}, {__mode = "k"})
+    local function ubah(c)
+        if not tema[2] then return c end
+        local _, sat, v = c:ToHSV()
+        if sat < 0.15 then return c end -- putih, hitam, abu-abu dibiarkan
+        -- warna terang selain biru = penanda aktif / dipilih, jangan ikut tema
+        local h = c:ToHSV()
+        if v >= 0.5 and not (h > 0.5 and h < 0.68) then return c end
+        return Color3.fromHSV(tema[2], math.min(1, sat * tema[3]), math.min(1, v * tema[4]))
+    end
+    local function ubahDeret(deret)
+        local titik = {}
+        for _, k in ipairs(deret.Keypoints) do
+            table.insert(titik, ColorSequenceKeypoint.new(k.Time, ubah(k.Value)))
+        end
+        return ColorSequence.new(titik)
+    end
+    local function sama(x, y)
+        if typeof(x) == "Color3" then
+            return math.abs(x.R - y.R) + math.abs(x.G - y.G) + math.abs(x.B - y.B) < 0.012
+        end
+        if #x.Keypoints ~= #y.Keypoints then return false end
+        for i, k in ipairs(x.Keypoints) do
+            if not sama(k.Value, y.Keypoints[i].Value) then return false end
+        end
+        return true
+    end
+    local function pantau(o)
+        if dipantau[o] then return end
+        local sifat, olah
+        if o:IsA("GuiObject") then
+            sifat, olah = "BackgroundColor3", ubah
+        elseif o:IsA("UIGradient") and #o.Color.Keypoints <= 3 and not o.Parent:IsA("TextLabel") then
+            sifat, olah = "Color", ubahDeret -- gradasi pelangi (banyak warna) tidak diubah
+        else
+            return
+        end
+        dipantau[o] = true
+        local warnaAsli, terpasang = o[sifat], o[sifat]
+        local function terapkan()
+            -- kalau skrip mengganti warnanya (mis. dipilih / tidak), itu jadi warna asli baru
+            if not sama(o[sifat], terpasang) then warnaAsli = o[sifat] end
+            terpasang = olah(warnaAsli)
+            if not sama(o[sifat], terpasang) then o[sifat] = terpasang end
+        end
+        table.insert(pasang, {o = o, f = terapkan})
+        table.insert(koneksi, o:GetPropertyChangedSignal(sifat):Connect(function()
+            if not sama(o[sifat], terpasang) then terapkan() end
+        end))
+        terapkan()
+    end
+    local function pakai(i)
+        tema = TEMA[i] or TEMA[1]
+        pantau(logo)
+        for _, o in ipairs(wadah:GetDescendants()) do pantau(o) end
+        for n = #pasang, 1, -1 do
+            if pasang[n].o.Parent then pasang[n].f() else table.remove(pasang, n) end
+        end
+    end
+    table.insert(koneksi, wadah.DescendantAdded:Connect(function(o) task.defer(pantau, o) end))
+
+    local tb = buat("TextButton", {Position = UDim2.fromOffset(126, 398), Size = UDim2.fromOffset(32, 32),
+        Text = "🎨", TextSize = 16, Font = Enum.Font.GothamBlack, TextColor3 = PUTIH,
+        BackgroundColor3 = Color3.fromRGB(60, 60, 75), ZIndex = 3}, panel)
+    animasi(tb)
+    tb.Activated:Connect(function()
+        cfg.tema = (cfg.tema or 1) % #TEMA + 1
+        pakai(cfg.tema)
+        simpan()
+        tb.Text = TEMA[cfg.tema][1]
+        tb.TextSize = 9
+        task.delay(1.2, function() tb.Text, tb.TextSize = "🎨", 16 end)
+    end)
+    task.defer(function() pakai(cfg.tema or 1) end)
+end
+
+-- Lebarkan area potong daftar gulir 4px supaya garis tepi tombol utuh (isi tidak bergeser)
+task.defer(function()
+    for _, f in ipairs(wadah:GetDescendants()) do
+        if f:IsA("ScrollingFrame") and not f:FindFirstChildOfClass("UIPadding") then
+            local pad = Instance.new("UIPadding")
+            local e = UDim.new(0, 4)
+            pad.PaddingLeft, pad.PaddingRight, pad.PaddingTop, pad.PaddingBottom = e, e, e, e
+            pad.Parent = f
+            f.Position = f.Position - UDim2.fromOffset(4, 4)
+            f.Size = f.Size + UDim2.fromOffset(8, 8)
+        end
+    end
+end)
+
+-- Garis hitam halus di semua tombol dalam menu
+do
+    local function beriGaris(o)
+        if not o:IsA("GuiButton") or o.BackgroundTransparency >= 0.9 then return end
+        local st
+        for _, c in ipairs(o:GetChildren()) do
+            if c:IsA("UIStroke") and c.ApplyStrokeMode == Enum.ApplyStrokeMode.Border then st = c end
+        end
+        st = st or garis(o, Color3.new(0, 0, 0), 2)
+        st.Color, st.Thickness, st.Transparency = Color3.new(0, 0, 0), 2, 0
+        st.LineJoinMode = Enum.LineJoinMode.Round
+    end
+    table.insert(koneksi, wadah.DescendantAdded:Connect(function(o) task.defer(beriGaris, o) end))
+    task.defer(function()
+        for _, o in ipairs(wadah:GetDescendants()) do beriGaris(o) end
+    end)
+end
 
 -- Animasi terus-menerus: bingkai pelangi berputar, gradasi bergerak
 do
@@ -824,26 +1508,75 @@ do
     end))
 end
 
+-- ===== Watermark transparan + tepi air seperti kolam =====
+function env.SMWM()
+    local sg = Instance.new("ScreenGui")
+    sg.Name, sg.IgnoreGuiInset, sg.DisplayOrder, sg.ResetOnSpawn = "SMutasiWM", true, 990, false
+    pcall(function() sg.ScreenInsets = Enum.ScreenInsets.None end)
+    sg.Parent = gethui and gethui() or game:GetService("CoreGui")
+    local AIR = Color3.fromRGB(90, 200, 255)
+    local function kotak(props)
+        local f = Instance.new("Frame")
+        f.BorderSizePixel, f.BackgroundColor3, f.BackgroundTransparency = 0, AIR, 1
+        for k, x in pairs(props) do f[k] = x end
+        f.Parent = sg
+        return f
+    end
+    -- salju pixel tipis di sekeliling layar
+    local salju = {}
+    for i = 1, 46 do
+        local n = math.random(1, 3) * 2
+        local x = math.random() * 0.2
+        if i % 2 == 0 then x = 1 - x end
+        if i % 7 == 0 then x = math.random() end
+        local f = kotak({Size = UDim2.fromOffset(n, n), BackgroundColor3 = PUTIH,
+            BackgroundTransparency = 0.15 + math.random() * 0.4})
+        salju[i] = {f = f, x = x, y = math.random(), laju = 0.04 + n * 0.012 + math.random() * 0.03, fase = math.random() * 6}
+    end
+    task.spawn(function()
+        while aktif do
+            local t = os.clock()
+            local v = workspace.CurrentCamera.ViewportSize
+            for _, k in ipairs(salju) do
+                local y = (k.y + t * k.laju) % 1.05 - 0.02
+                local x = k.x * v.X + math.sin(t * 1.3 + k.fase) * 10
+                -- posisi dibulatkan supaya jatuhnya terasa pixel
+                k.f.Position = UDim2.fromOffset(math.floor(x / 2) * 2, math.floor(y * v.Y / 2) * 2)
+            end
+            task.wait(0.03)
+        end
+        sg:Destroy()
+    end)
+end
+
 -- Masuk ke layar setelah splash selesai
 local sudahMasuk = false
 local function masukUI()
     if sudahMasuk then return end
     sudahMasuk = true
     root.Visible = true
+    pcall(env.SMWM)
     if cfg.buka then
         skPanel.Scale = 0.4
-        panel.GroupTransparency = 1
         garisBingkai.Transparency = 1
         tween(skPanel, 0.7, {Scale = skalaDasar}, Enum.EasingStyle.Back)
-        tween(panel, 0.45, {GroupTransparency = 0})
         tween(garisBingkai, 0.45, {Transparency = 0.25})
         if tabAktif == 1 then munculChip() else animKartu() end
         task.delay(2.5, function()
             if aktif and versi == 0 then bukaPanel(false) end
         end)
     else
-        skLogo.Scale = 0.2
-        tween(skLogo, 0.8, {Scale = 1}, Enum.EasingStyle.Elastic)
+        orbWrap.Visible = false -- dimunculkan setelah tombol Auto Training
+    end
+end
+
+-- Logo & menu ikut sembunyi bersama tombol Auto Training
+function env.SMSembunyiMenu(sembunyi)
+    if not sudahMasuk or root.Visible == not sembunyi then return end
+    root.Visible = not sembunyi
+    wadah.Visible = not sembunyi and cfg.buka
+    if wadah.Visible then
+        wadah.Position, skPanel.Scale = UDim2.fromScale(0.5, 0.5), skalaDasar
     end
 end
 
@@ -859,9 +1592,47 @@ local function jalankanSplash()
         sg.Parent = gethui and gethui() or game:GetService("CoreGui")
         splashGui = sg
 
-        local bg = buat("Frame", {Size = UDim2.fromScale(1, 1), BackgroundColor3 = PUTIH, BackgroundTransparency = 0.65, Active = true}, sg)
+        -- intro: titik cahaya, cincin memancar, lalu tirai gelap melebar
+        local function lingkar(warna, z, trans)
+            local f = buat("Frame", {AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.45),
+                Size = UDim2.fromOffset(0, 0), BackgroundColor3 = warna, BackgroundTransparency = trans, ZIndex = z}, sg)
+            return bulat(f)
+        end
+        local Q, S, O = Enum.EasingStyle.Quint, Enum.EasingStyle.Sine, Enum.EasingDirection.Out
+        local titik = lingkar(Color3.fromRGB(215, 242, 255), 30, 0)
+        local pendar = lingkar(Color3.fromRGB(90, 170, 255), 29, 0.7)
+        tween(titik, 0.55, {Size = UDim2.fromOffset(18, 18)}, Enum.EasingStyle.Back)
+        tween(pendar, 0.55, {Size = UDim2.fromOffset(60, 60)}, S)
+        task.wait(0.55)
+        for i = 1, 3 do
+            local c = lingkar(PUTIH, 28, 1)
+            local tepi = garis(c, Color3.fromRGB(120, 200, 255), 3, 0.1)
+            tween(c, 1, {Size = UDim2.fromOffset(360 + i * 60, 360 + i * 60)}, Q, O)
+            tween(tepi, 1, {Transparency = 1, Thickness = 0.5}, S)
+            task.delay(1.1, function() c:Destroy() end)
+            task.wait(0.14)
+        end
+        local lebar = math.sqrt(vp.X * vp.X + vp.Y * vp.Y) * 2.4
+        local tabir = lingkar(Color3.fromRGB(8, 13, 36), 27, 0)
+        tween(tabir, 0.75, {Size = UDim2.fromOffset(lebar, lebar)}, Enum.EasingStyle.Quart, Enum.EasingDirection.InOut)
+        tween(titik, 0.6, {Size = UDim2.fromOffset(2, 2), BackgroundTransparency = 1}, S)
+        tween(pendar, 0.75, {Size = UDim2.fromOffset(320, 320), BackgroundTransparency = 1}, S)
+        task.wait(0.78)
+
+        local bg = buat("Frame", {Size = UDim2.fromScale(1, 1), BackgroundColor3 = PUTIH, BackgroundTransparency = 0.18, Active = true}, sg)
         sudut(bg, 0)
-        local gBg = gradasi(bg, Color3.fromRGB(30, 44, 70), Color3.fromRGB(8, 10, 18), 90)
+        local gBg = gradasi(bg, Color3.fromRGB(14, 22, 60), Color3.fromRGB(2, 4, 14), 90)
+
+        -- galaksi nebula: pusatnya tepat di belakang lencana sapi
+        local galBerhenti = false
+        local gal = {sedot = function() end}
+        if GALAKSI_SPLASH then
+            local D = math.clamp(math.min(vp.X, vp.Y) * 0.78, 260, 520)
+            local okG, g = pcall(galaksi, bg, {diameter = D, pusat = UDim2.new(0.5, 0, 0.45, -61),
+                bintang = 70, lengan = 3, titik = 30, meteor = true, masuk = 1.1,
+                berhenti = function() return galBerhenti end})
+            if okG and g then gal = g else warn("SMutasi galaksi splash:", g) end
+        end
 
         -- bintang melayang
         local langit = buat("Frame", {Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1}, bg)
@@ -890,10 +1661,10 @@ local function jalankanSplash()
         local skTengah = Instance.new("UIScale")
         skTengah.Scale = 0.2
         skTengah.Parent = tengah
-        local kartu = buat("Frame", {Position = UDim2.fromOffset(-10, -8), Size = UDim2.new(1, 20, 1, 16),
-            BackgroundColor3 = Color3.fromRGB(22, 28, 42), BackgroundTransparency = 0.25, ZIndex = 0}, tengah)
-        sudut(kartu, 18)
-        garis(kartu, PUTIH, 1.5, 0.6)
+        local kartu = buat("Frame", {Position = UDim2.fromOffset(-10, 142), Size = UDim2.new(1, 20, 0, 126),
+            BackgroundColor3 = Color3.fromRGB(8, 12, 26), BackgroundTransparency = 0.4, ZIndex = 0}, tengah)
+        sudut(kartu, 16)
+        garis(kartu, Color3.fromRGB(120, 190, 255), 1.5, 0.55)
 
         local lencana = buat("Frame", {AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.new(0.5, 0, 0, 74),
             Size = UDim2.fromOffset(112, 112), BackgroundTransparency = 0.3, BackgroundColor3 = Color3.fromRGB(70, 100, 170)}, tengah)
@@ -945,7 +1716,10 @@ local function jalankanSplash()
             end
         end)
 
+        tween(tabir, 0.6, {BackgroundTransparency = 1}, S)
+        task.delay(0.65, function() tabir:Destroy(); titik:Destroy(); pendar:Destroy() end)
         tween(skTengah, 0.7, {Scale = 1}, Enum.EasingStyle.Back)
+        env.SMSuara.main("mulai")
 
         -- judul diketik huruf demi huruf
         local teksJudul = "S MUTASI"
@@ -980,10 +1754,14 @@ local function jalankanSplash()
         tween(isiBar, 0.15, {Size = UDim2.fromScale(1, 1)})
         persenL.Text = "100%"
         subS.Text = "Siap!"
+        env.SMSuara.main("selesai")
         task.wait(0.25)
 
-        -- ledakan keluar: logo membesar, semua memudar
+        -- keluar: galaksi menyedot semuanya, lalu memudar
         selesai = true
+        galBerhenti = true
+        gal.sedot(0.9)
+        env.SMSuara.main("sedot")
         tween(skTengah, 0.55, {Scale = 0.1}, Enum.EasingStyle.Back, Enum.EasingDirection.In)
         for _, d in ipairs(bg:GetDescendants()) do
             if d:IsA("TextLabel") then
@@ -1008,9 +1786,38 @@ local function jalankanSplash()
     end
 end
 
+env.SMBolehIntro, env.SMAutoMuncul, env.SMIkonLogo = false, false, nil
 task.spawn(jalankanSplash)
+
+task.spawn(function()
+    while aktif and (splashGui or not sudahMasuk) do task.wait(0.1) end
+    task.wait(0.8) -- jeda sedikit setelah loading
+    env.SMBolehIntro = true
+    -- tunggu animasi Auto Training selesai (maks. 5 detik kalau tombolnya sedang tersembunyi)
+    local t0 = os.clock()
+    while aktif and not env.SMAutoMuncul and os.clock() - t0 < 5 do task.wait(0.1) end
+    task.wait(0.35)
+    if not aktif or cfg.buka then orbWrap.Visible = true return end
+
+    -- logo: lingkaran membesar, jadi kotak, lalu sapinya jatuh memantul
+    local sudutLogo = logo:FindFirstChildOfClass("UICorner")
+    local ikon = env.SMIkonLogo
+    local posIkon = ikon and ikon.Position
+    if ikon then ikon.Position = posIkon - UDim2.fromOffset(0, ORB + 10) end
+    logo.AnchorPoint, logo.Position = Vector2.new(0.5, 0.5), UDim2.fromScale(0.5, 0.5)
+    logo.Size = UDim2.fromOffset(0, 0)
+    sudutLogo.CornerRadius = UDim.new(0.5, 0)
+    orbWrap.Visible = true
+    tween(logo, 0.4, {Size = UDim2.fromOffset(ORB, ORB)}, Enum.EasingStyle.Back)
+    task.wait(0.5)
+    tween(sudutLogo, 0.3, {CornerRadius = UDim.new(0, 11)})
+    task.wait(0.32)
+    if ikon then tween(ikon, 0.65, {Position = posIkon}, Enum.EasingStyle.Bounce) end
+    task.wait(0.66)
+    logo.AnchorPoint, logo.Position = Vector2.new(0, 0), UDim2.fromOffset(0, 0)
+end)
 -- pengaman: kalau splash macet, UI tetap muncul
-task.delay(10, function()
+task.delay(14, function()
     if splashGui then
         pcall(function() splashGui:Destroy() end)
         splashGui = nil
@@ -1092,6 +1899,7 @@ local function rapikan(t)
 end
 local dikenal = {}
 for _, m in ipairs(MUTASI) do dikenal[rapikan(m)] = m end
+dikenal.glitched = "Glitch" -- game menulisnya "GLITCHED" di pengumuman
 
 local function cocok(teks, hasil)
     teks = teks:gsub("<[^>]->", "")
@@ -1216,6 +2024,7 @@ end
 
 -- Cari mutasi terpilih di nama item, pisahkan dari nama buahnya
 local function pisahItem(item)
+    item = item:gsub("[Gg][Ll][Ii][Tt][Cc][Hh][Ee][Dd]", "Glitch")
     local padded = " " .. item .. " "
     local lowp = padded:lower()
     for _, m in ipairs(MUTASI) do
@@ -1275,7 +2084,6 @@ local function urusItem(bersih)
     local dk = "A|" .. bersih
     if itemTerakhir[dk] and sekarang - itemTerakhir[dk] < 5 then return end
     itemTerakhir[dk] = sekarang
-    if not valid(cfg.webhook) then return end
 
     local daftar = muncul[rapikan(itemA)]
     local e = daftar and table.remove(daftar, 1) or nil
@@ -1284,6 +2092,9 @@ local function urusItem(bersih)
     if e and e.zona then judulBaris = judulBaris .. " zona " .. e.zona end
     local labelAmbil = pengambil
     if pengambil:lower() == player.Name:lower() then labelAmbil = pengambil .. " (kamu)" end
+
+    if env.SMAmbil then env.SMAmbil(pengambil, m, buah) end
+    if not valid(cfg.webhook) then return end
 
     local baris = {
         "## ✅ SUDAH DIAMBIL",
@@ -1336,10 +2147,18 @@ local function dariChat(teks, pengirim, sumber)
     for _, m in ipairs(MUTASI) do
         if hasil[m] and cfg.pilih[m] then table.insert(tanda, {nil, m}) end
     end
-    if #tanda == 0 or not valid(cfg.webhook) then return end
+    if #tanda == 0 then return end
 
     if chatTerakhir[bersih] and os.clock() - chatTerakhir[bersih] < 20 then return end
     chatTerakhir[bersih] = os.clock()
+    if env.SMNotif then
+        local z = #zona > 0 and table.concat(zona, ", ") or "?"
+        for _, t in ipairs(tanda) do
+            env.SMNotif("🔔 ( " .. t[2]:upper() .. " ) zona " .. z)
+        end
+        env.SMNotif("📝 " .. bersih:sub(1, 160))
+    end
+    if not valid(cfg.webhook) then return end
 
     -- ( VOID ) zona 4  lalu  -( NAMA PLAYER )  = akun yang ada di server itu
     local zt = #zona > 0 and table.concat(zona, ", ") or "?"
@@ -1886,7 +2705,7 @@ local function buatTombol(x, lebar)
     animasi(b)
     return b
 end
-local tombolRejoin, tombol = buatTombol(0, 110), buatTombol(116, 154)
+local tombolRejoin, tombol = buatTombol(0, 270), buatTombol(116, 154)
 if cfg.rejoin == nil then cfg.rejoin = true end
 
 local function badan()
@@ -2024,8 +2843,9 @@ local function gambar()
     tombol.BackgroundColor3 = cfg.latih and HIJAU or ABU
 end
 gambar()
+tombol.Visible = false -- dipindah ke sebelah tombol Pertanian
 
-tombol.Activated:Connect(function()
+function env.SMKlikLatih()
     cfg.latih = not cfg.latih
     gambar()
     simpan()
@@ -2036,7 +2856,7 @@ tombol.Activated:Connect(function()
         local hum, hrp = badan()
         if hum then hum:MoveTo(hrp.Position) end
     end
-end)
+end
 
 local function masihJalan(t)
     local d = tujuan()
@@ -2125,7 +2945,7 @@ task.spawn(function()
     end
 end)
 
--- ===== Tombol respawn (ledakan TNT pixel) =====
+-- ===== Tombol respawn (portal nebula biru) =====
 do
     judul.Size = UDim2.new(1, -122, 0, 28)
     subJudul.Size = UDim2.new(1, -122, 0, 16)
@@ -2144,11 +2964,143 @@ do
         return f
     end
 
+    -- ===== Tekstur portal nebula (dibuat sendiri, disimpan sebagai PNG) =====
+    local UK = 512
+    local function klem(x) return x < 0 and 0 or (x > 1 and 1 or x) end
+    local function halus(a, b, x) x = klem((x - a) / (b - a)); return x * x * (3 - 2 * x) end
+    local function fbm(x, y, z)
+        return math.noise(x, y, z) + 0.5 * math.noise(x * 2.1, y * 2.1, z * 2.1)
+            + 0.25 * math.noise(x * 4.3, y * 4.3, z * 4.3)
+    end
+    -- serat tipis: terang di garis tempat noise mendekati nol
+    local function serat(u, r, f, g, z, tajam)
+        return klem(1 - math.abs(fbm(math.cos(u) * f, math.sin(u) * f, r * g + z)) * 2.2) ^ tajam
+    end
+
+    local function abu(i, alfa) local c = klem(i) * 255; return c, c, c, alfa end
+    -- garis-garis halus memancar, sedikit terpuntir
+    local function jarum(x, y, r, a, f, puntir, z, ambang)
+        local u = a + math.log(r + 0.02) * puntir
+        local n = math.noise(math.cos(u) * f, math.sin(u) * f, r * 4.5 + z)
+        return klem((n - ambang) * 4.5)
+    end
+    local LAPIS = {
+        korona = function(x, y, r, a)
+            local s = serat(a + math.log(r + 0.03) * 2.4, r, 14, 4, 1.7, 3)
+            local s2 = serat(a + math.log(r + 0.03) * 1.6, r, 30, 6, 6.1, 3)
+            local d = r - 0.27
+            local e = math.exp(-(d / (d < 0 and 0.05 or 0.13)) ^ 2)
+            local i = e * (0.28 + 0.8 * s + 0.6 * s2 + 0.25 * klem(x - y))
+            return abu(i * 1.15, klem(i * 1.3))
+        end,
+        jarum = function(x, y, r, a)
+            local i = jarum(x, y, r, a, 38, 0.9, 2.5, 0.38) + 0.7 * jarum(x, y, r, a, 60, 0.6, 8.5, 0.44)
+            i = klem(i) * halus(0.2, 0.34, r) * (1 - halus(0.4, 1, r))
+            return abu(0.35 + 0.55 * i, i * 0.8)
+        end,
+        kabut = function(x, y, r, a)
+            local w = fbm(x * 2 + 4, y * 2, 3.3)
+            local i = klem(fbm(x * 2.5 + w, y * 2.5 + w, 1.1)) * halus(0.25, 0.5, r) * (1 - halus(0.6, 1, r))
+            return abu(0.75, i * 0.55)
+        end,
+        inti = function(x, y, r, a)
+            local tepi = 0.215 + math.noise(math.cos(a) * 3, math.sin(a) * 3, 0.4) * 0.03
+            local n = fbm(x * 7, y * 12, 4.4)
+            local pecah = klem(1 - math.abs(n) * 6) * halus(-0.02, 0.14, x - y * 0.6) * (1 - halus(tepi, tepi + 0.05, r))
+            local i = klem(pecah * 1.6)
+            return abu(i, math.max(1 - halus(tepi - 0.01, tepi + 0.008, r), i))
+        end,
+        nebula = function(x, y, r, a)
+            local wx, wy = fbm(x * 3, y * 3, 9.2), fbm(x * 3, y * 3, 2.9)
+            local rr = r + wx * 0.07
+            local R = 0.46 + 0.05 * math.cos(3 * a + 0.6) + 0.035 * math.sin(2 * a)
+            local d = rr - R
+            local rim = math.exp(-(d / 0.018) ^ 2) * klem(0.65 + fbm(x * 4, y * 4, 6.6))
+            local bulu = serat(a + wy * 0.25, rr * 0.4, 16, 3, 2.2, 3) * math.exp(-((d + 0.06) / 0.06) ^ 2)
+            local luar = math.exp(-(math.max(d, 0) / 0.16) ^ 2)
+            local asap = klem(fbm(x * 4 + wx * 2, y * 4 + wy * 2, 0.7)) * math.exp(-(d / 0.2) ^ 2)
+            local pusat = math.exp(-(r / 0.17) ^ 2)
+            local bintik = klem((math.noise(x * 61.3, y * 59.7, 0.5) - 0.58) * 6)
+            local i = 0.6 * rim + 0.35 * bulu + 0.35 * asap + (d < 0 and 0.45 or 0.45 * luar) + 0.65 * pusat + bintik
+            local tepi = 1 - halus(0.72, 0.99, r)
+            return abu(0.55 + 0.55 * i, klem(i) * tepi)
+        end,
+    }
+
+    local CRC = {}
+    for n = 0, 255 do
+        local c = n
+        for _ = 1, 8 do c = bit32.band(c, 1) == 1 and bit32.bxor(0xEDB88320, bit32.rshift(c, 1)) or bit32.rshift(c, 1) end
+        CRC[n] = c
+    end
+    local function be(n) return string.char(bit32.extract(n, 24, 8), bit32.extract(n, 16, 8), bit32.extract(n, 8, 8), bit32.extract(n, 0, 8)) end
+    local function potongan(jenis, data)
+        local s, c = jenis .. data, 0xFFFFFFFF
+        for i = 1, #s do
+            c = bit32.bxor(CRC[bit32.band(bit32.bxor(c, string.byte(s, i)), 255)], bit32.rshift(c, 8))
+            if i % 200000 == 0 then task.wait() end
+        end
+        return be(#data) .. s .. be(bit32.bxor(c, 0xFFFFFFFF))
+    end
+    local function buatPNG(fn)
+        local baris = {}
+        for py = 0, UK - 1 do
+            local t = {"\0"}
+            local y = (py + 0.5) / UK * 2 - 1
+            for px = 0, UK - 1 do
+                local x = (px + 0.5) / UK * 2 - 1
+                local r = math.sqrt(x * x + y * y)
+                local R, G, B, A = 0, 0, 0, 0
+                if r < 1 then R, G, B, A = fn(x, y, r, math.atan2(y, x)) end
+                -- dither supaya gradasi tidak bergaris
+                local d = math.random() - 0.5
+                t[px + 2] = string.char(klem((R + d) / 255) * 255, klem((G + d) / 255) * 255,
+                    klem((B + d) / 255) * 255, klem(A + d / 255) * 255)
+            end
+            baris[py + 1] = table.concat(t)
+            if py % 8 == 7 then task.wait() end
+        end
+        local data = table.concat(baris)
+        local s1, s2 = 1, 0
+        for i = 1, #data do
+            s1 = (s1 + string.byte(data, i)) % 65521
+            s2 = (s2 + s1) % 65521
+            if i % 200000 == 0 then task.wait() end
+        end
+        local z = {"\120\1"}
+        for i = 1, #data, 65535 do
+            local p = string.sub(data, i, i + 65534)
+            local n = #p
+            table.insert(z, string.char(i + 65535 > #data and 1 or 0, n % 256, n // 256,
+                255 - n % 256, 255 - n // 256) .. p)
+        end
+        table.insert(z, be(s2 * 65536 + s1))
+        return "\137PNG\r\n\26\n" .. potongan("IHDR", be(UK) .. be(UK) .. "\8\6\0\0\0")
+            .. potongan("IDAT", table.concat(z)) .. potongan("IEND", "")
+    end
+    local TEKS, teksSiap = {}, false
+    task.spawn(function()
+        while splashGui do task.wait(0.5) end -- supaya intro tidak patah-patah
+        local ambil = getcustomasset or getsynasset
+        if ambil and writefile then
+            for nama, fn in pairs(LAPIS) do
+                local ok, err = pcall(function()
+                    local file = "SMutasi_gs_" .. nama .. "_v1.png"
+                    if not (isfile and isfile(file)) then writefile(file, buatPNG(fn)) end
+                    TEKS[nama] = ambil(file)
+                end)
+                if not ok then warn("SMutasi tekstur:", err) end
+            end
+        end
+        teksSiap = true
+    end)
+
     local sibuk = false
-    b.Activated:Connect(function()
+    env.SMRespawn = function()
         if sibuk then return end
         sibuk = true
         env.SMSuara.main("mulai")
+        env.SMSuara.putarRespawn()
 
         -- redam suara game selama respawn (suara skrip ini tidak ikut)
         local SISA = 0.15 -- 0.15 = tinggal 15%; 0 = senyap
@@ -2184,112 +3136,81 @@ do
             end
             local v = workspace.CurrentCamera.ViewportSize
             local jari = math.sqrt(v.X * v.X + v.Y * v.Y) / 2
+            local tunggu = os.clock()
+            while not teksSiap and os.clock() - tunggu < 20 do task.wait(0.1) end
 
-            local gelap = bentuk(tirai, Color3.fromRGB(4, 2, 14), 1, 1)
+            local gelap = bentuk(tirai, Color3.new(0, 0, 0), 1, 1)
             gelap.Size, gelap.Active = UDim2.fromScale(1.3, 1.3), true
 
-            -- kabut nebula: lingkaran bertumpuk yang sangat tipis
-            local WARNA = {Color3.fromRGB(150, 90, 255), Color3.fromRGB(70, 140, 255),
-                Color3.fromRGB(255, 90, 200), Color3.fromRGB(230, 235, 255)}
-            local kabut = {}
-            for i = 1, 22 do
-                table.insert(kabut, {f = bentuk(tirai, WARNA[(i - 1) % 3 + 1], 1, 2, true),
-                    r = (i % 4) * jari * 0.14, a = i * 1.7, n = jari * (0.25 + (i % 3) * 0.14)})
+            -- lapisan portal: {tekstur, ukuran, putaran derajat/detik, transparansi, z, sudut awal}
+            local dasar = v.Y * 1.15
+            local lapisan = {}
+            for _, d in ipairs({
+                {"kabut", 2.2, 7, 0.25, 2, 0},
+                {"jarum", 2.1, 11, 0.15, 3, 0},
+                {"jarum", 1.35, 19, 0.2, 3, 131},
+                {"korona", 1.3, 42, 0, 4, 0},
+                {"korona", 1.2, 68, 0.45, 5, 170},
+                {"inti", 1.3, 9, 0, 6, 0},
+            }) do
+                if TEKS[d[1]] then
+                    local g = Instance.new("ImageLabel")
+                    g.BackgroundTransparency, g.BorderSizePixel = 1, 0
+                    g.AnchorPoint, g.Position = Vector2.new(0.5, 0.5), UDim2.fromScale(0.5, 0.5)
+                    g.Image, g.ImageTransparency, g.ZIndex = TEKS[d[1]], 1, d[5]
+                    g.Parent = tirai
+                    table.insert(lapisan, {g = g, nama = d[1], n = d[2], laju = d[3], t = d[4], a = d[6]})
+                end
+            end
+            -- cadangan kalau executor tidak punya getcustomasset: cincin gradasi
+            local cadangan = {}
+            if #lapisan == 0 then
+                for i = 1, 14 do
+                    local f = bentuk(tirai, Color3.new(0, 0, 0), 1, 3, true)
+                    local s = garis(f, Color3.fromRGB(90, 90, 90):Lerp(PUTIH, 1 - i / 14), dasar * 0.012, 1)
+                    local gr = Instance.new("UIGradient", s)
+                    gr.Transparency = NumberSequence.new(0, 0.9)
+                    cadangan[i] = {f = f, s = s, gr = gr, i = i}
+                end
             end
 
-            -- bintang berbentuk spiral 3 lengan
+            -- debu bintang yang berputar masuk ke portal
             local bintang = {}
-            for i = 1, 420 do
-                local t = math.random()
-                local n = math.random(1, 100) > 92 and 4 or 2
-                table.insert(bintang, {f = bentuk(tirai, WARNA[math.random(1, #WARNA)], 1, 3, true),
-                    r = 20 + t * jari, a = (i % 5) * math.pi * 2 / 5 + t * 5 + (math.random() - 0.5) * 0.7,
-                    n = n, laju = 0.35 + (1 - t) * 0.6})
-            end
-            local lubang = bentuk(tirai, Color3.new(0, 0, 0), 1, 4, true)
-
-            -- bintang latar berkelap-kelip
-            local kelip = {}
-            for i = 1, 90 do
-                local f = bentuk(tirai, WARNA[math.random(1, #WARNA)], 1, 2, true)
-                f.Position = UDim2.fromScale(math.random(), math.random())
-                local n = math.random(2, 4)
-                f.Size = UDim2.fromOffset(n, n)
-                kelip[i] = {f = f, fase = math.random() * 6, laju = 3 + math.random() * 6}
+            for i = 1, 130 do
+                local f = bentuk(tirai, PUTIH, 1, 7, true)
+                bintang[i] = {f = f, q = math.random(), a = math.random() * math.pi * 2,
+                    p = 6 + math.random() * 22, laju = 0.12 + math.random() * 0.22}
             end
 
-            -- bintang jatuh
-            local jatuh = {}
-            for i = 1, 14 do
-                local f = bentuk(tirai, WARNA[(i % #WARNA) + 1], 1, 3, true)
-                f.Size, f.Rotation = UDim2.fromOffset(math.random(40, 90), 2), 25
-                local ekor = Instance.new("UIGradient", f)
-                ekor.Transparency = NumberSequence.new(1, 0)
-                jatuh[i] = {f = f, x = math.random(), y = math.random() * 0.8, laju = 0.35 + math.random() * 0.6}
-            end
-
-            -- planet kecil mengorbit
-            local planet = {}
-            for i = 1, 7 do
-                local f = bentuk(tirai, Color3.fromHSV(i / 7, 0.55, 1), 1, 5, true)
-                local n = math.random(9, 20)
-                f.Size = UDim2.fromOffset(n, n)
-                Instance.new("UIGradient", f).Color = ColorSequence.new(Color3.new(1, 1, 1), Color3.fromRGB(70, 60, 110))
-                planet[i] = {f = f, r = jari * (0.2 + i * 0.09), a = i * 2.4, laju = 0.5 + math.random() * 0.8}
-            end
-
-            -- gelombang cincin memancar dari tengah
-            local cincinG = {}
-            for i = 1, 5 do
-                local f = bentuk(tirai, Color3.new(0, 0, 0), 1, 3, true)
-                cincinG[i] = {f = f, s = garis(f, WARNA[(i % #WARNA) + 1], 2, 1)}
-            end
-            local waktu = 0
-
-            local muncul, sedot, sudut = 0, 0, 0
+            local muncul, sedot, waktu, maju = 0, 0, 0, 0
             putar = RunService.RenderStepped:Connect(function(dt)
-                sudut = sudut + dt * (1 + sedot * sedot * 9)
-                local sisa = 1 - sedot ^ 2.2
-                for _, k in ipairs(bintang) do
-                    local a = k.a + sudut * k.laju
-                    local r = k.r * sisa
-                    local x, y = math.cos(a) * r, math.sin(a) * r * 0.65
-                    k.f.Position = UDim2.new(0.5, x, 0.5, y)
-                    -- makin tersedot makin memanjang mengikuti arah putaran
-                    k.f.Size = UDim2.fromOffset(k.n + sedot * 26, k.n)
-                    k.f.Rotation = math.deg(a) + 90 - sedot * 55
-                    k.f.BackgroundTransparency = 1 - muncul * 0.95
-                end
-                for _, k in ipairs(kabut) do
-                    local a = k.a + sudut * 0.3
-                    k.f.Position = UDim2.new(0.5, math.cos(a) * k.r * sisa, 0.5, math.sin(a) * k.r * sisa * 0.65)
-                    local n = k.n * (0.15 + 0.85 * sisa)
-                    k.f.Size = UDim2.fromOffset(n, n * 0.65)
-                    k.f.BackgroundTransparency = 1 - muncul * 0.1
-                end
                 waktu = waktu + dt
-                for _, k in ipairs(kelip) do
-                    k.f.BackgroundTransparency = 1 - muncul * (0.5 + 0.5 * math.sin(waktu * k.laju + k.fase))
+                local tarik = 1 + sedot * sedot * 7
+                maju = maju + dt * tarik
+                local e = muncul * muncul * (3 - 2 * muncul)
+                -- portal membuka, berdenyut, lalu menelan layar
+                local skala = (0.25 + 0.75 * e) * (1 + math.sin(waktu * 2.2) * 0.015) * (1 + sedot * sedot * 0.3)
+                for _, k in ipairs(lapisan) do
+                    local ukuran = dasar * k.n * skala
+                    k.g.Size = UDim2.fromOffset(ukuran, ukuran)
+                    k.g.Rotation = k.a + maju * k.laju
+                    k.g.ImageTransparency = 1 - e * (1 - k.t)
                 end
-                for _, k in ipairs(jatuh) do
-                    local q = (k.x + waktu * k.laju) % 1.3
-                    k.f.Position = UDim2.fromScale(q - 0.15, k.y + q * 0.25)
-                    k.f.BackgroundTransparency = 1 - muncul * sisa
-                end
-                for _, k in ipairs(planet) do
-                    local a = k.a + sudut * k.laju
-                    k.f.Position = UDim2.new(0.5, math.cos(a) * k.r * sisa, 0.5, math.sin(a) * k.r * sisa * 0.65)
-                    k.f.BackgroundTransparency = 1 - muncul
-                end
-                for i, k in ipairs(cincinG) do
-                    local q = (waktu * 0.45 + i / 5) % 1
-                    local d = q * jari * 2 * sisa
+                for _, k in ipairs(cadangan) do
+                    local d = dasar * (0.42 + k.i * 0.022) * skala
                     k.f.Size = UDim2.fromOffset(d, d)
-                    k.s.Transparency = 1 - muncul * (1 - q) * 0.6
+                    k.gr.Rotation = maju * (30 + k.i * 5) + k.i * 47
+                    k.s.Transparency = 1 - e * (1 - k.i / 16)
                 end
-                local n = 10 + muncul * 40 + sedot * 90
-                lubang.Size = UDim2.fromOffset(n, n)
-                lubang.BackgroundTransparency = 1 - muncul
+                for _, k in ipairs(bintang) do
+                    local q = (k.q + maju * k.laju) % 1
+                    local r = dasar * (0.2 + q * q * 1.15)
+                    local a = k.a + maju * 0.18 + q * 0.7
+                    k.f.Position = UDim2.new(0.5, math.cos(a) * r, 0.5, math.sin(a) * r)
+                    k.f.Size = UDim2.fromOffset(k.p * (0.3 + q), 1)
+                    k.f.Rotation = math.deg(a) + 22
+                    k.f.BackgroundTransparency = 1 - e * math.sin(q * math.pi) * 0.75
+                end
             end)
 
             local function jalan(dur, fn)
@@ -2302,9 +3223,9 @@ do
             end
 
             -- 1) transparan, gelap tipis
-            jalan(1.6, function(p) muncul = p * 0.6; gelap.BackgroundTransparency = 1 - p * 0.4 end)
+            jalan(0.55, function(p) muncul = p * 0.6; gelap.BackgroundTransparency = 1 - p * 0.4 end)
             -- 2) gelap pekat
-            jalan(1.6, function(p) muncul = 0.6 + p * 0.4; gelap.BackgroundTransparency = 0.6 * (1 - p) end)
+            jalan(0.5, function(p) muncul = 0.6 + p * 0.4; gelap.BackgroundTransparency = 0.6 * (1 - p) end)
             -- 3) respawn dimulai selagi layar gelap, bintang tersedot ke tengah
             local lama = player.Character
             local hum = lama and lama:FindFirstChildOfClass("Humanoid")
@@ -2313,7 +3234,7 @@ do
                 lama:BreakJoints()
             end
             env.SMSuara.main("sedot")
-            jalan(1.7, function(p) sedot = p end)
+            jalan(0.8, function(p) sedot = p end)
 
             -- tunggu karakter baru (masih gelap, belum putih)
             if hum then
@@ -2325,22 +3246,49 @@ do
                 end
             end
 
-            -- 4) kilatan putih singkat
+            -- 4) nebula putih tumbuh perlahan dari tengah sambil berputar
+            local function gambar(nama, z)
+                local g = Instance.new("ImageLabel")
+                g.BackgroundTransparency, g.AnchorPoint, g.Position = 1, Vector2.new(0.5, 0.5), UDim2.fromScale(0.5, 0.5)
+                g.Image, g.ImageTransparency, g.ZIndex = TEKS[nama] or "", 1, z
+                g.Parent = tirai
+                return g
+            end
+            local n1, n2 = gambar("nebula", 10), gambar("nebula", 11)
+            local cahaya = bentuk(tirai, PUTIH, 1, 12, true)
+            local putarN = 0
+            local function atur(skala, alfa, terang)
+                putarN = os.clock() * 45
+                local d1, d2 = dasar * 1.6 * skala, dasar * 1.15 * skala
+                n1.Size, n2.Size = UDim2.fromOffset(d1, d1), UDim2.fromOffset(d2, d2)
+                n1.Rotation, n2.Rotation = putarN, -putarN * 0.6 + 140
+                n1.ImageTransparency, n2.ImageTransparency = 1 - alfa, 1 - alfa * 0.5
+                cahaya.Size = UDim2.fromOffset(d2 * 0.16, d2 * 0.16)
+                cahaya.BackgroundTransparency = 1 - terang
+            end
             env.SMSuara.main("ledak")
-            local putih = bentuk(tirai, Color3.new(1, 1, 1), 0, 10, true)
-            putih.Size = UDim2.fromOffset(8, 8)
-            tween(putih, 0.25, {Size = UDim2.fromOffset(jari * 2.6, jari * 2.6)},
-                Enum.EasingStyle.Quart, Enum.EasingDirection.In)
-            task.wait(0.28)
+            -- membesar sedikit, mengecil, lalu melesat menutup layar
+            local function halus2(p) return p * p * (3 - 2 * p) end
+            jalan(0.5, function(p)
+                local h = 1 - (1 - p) ^ 3
+                atur(0.04 + 0.41 * h, h, 0.5 * h)
+            end)
+            jalan(0.35, function(p) atur(0.45 - 0.2 * halus2(p), 1, 0.5 + 0.3 * p) end)
+            local penuh = jari * 2.6
+            jalan(0.55, function(p)
+                local h = p * p * p
+                atur(0.25 + 3 * h, 1, math.min(1, 0.8 + p))
+                local d = dasar * 0.05 + (penuh - dasar * 0.05) * h
+                cahaya.Size = UDim2.fromOffset(d, d)
+            end)
             putar:Disconnect()
             for _, o in ipairs(tirai:GetChildren()) do
-                if o ~= putih then o:Destroy() end
+                if o ~= cahaya then o:Destroy() end
             end
-
-            -- 5) putih hilang cepat
+            cahaya.Size, cahaya.BackgroundTransparency = UDim2.fromOffset(penuh, penuh), 0
             env.SMSuara.main("selesai")
-            tween(putih, 0.4, {BackgroundTransparency = 1}, Enum.EasingStyle.Sine, Enum.EasingDirection.Out)
-            task.wait(0.45)
+            task.wait(0.12)
+            jalan(0.45, function(p) cahaya.BackgroundTransparency = halus2(p) end)
         end)
         if not ok then warn("SMutasi respawn:", err) end
         if putar then putar:Disconnect() end
@@ -2349,7 +3297,8 @@ do
         for _, c in ipairs(pantau) do c:Disconnect() end
         for o, v in pairs(asli) do pcall(function() o.Volume = v end) end
         sibuk = false
-    end)
+    end
+    b.Activated:Connect(env.SMRespawn)
 end
 
 -- ===== Gelembung saat tombol auto x1-x5 dipencet =====
@@ -2369,91 +3318,1598 @@ tombolTekan.Activated:Connect(function()
     end
 end)
 
--- ===== Kapak memahat di sebelah tombol setting =====
-do
-    local lapis = Instance.new("ScreenGui")
-    lapis.Name, lapis.IgnoreGuiInset, lapis.DisplayOrder = "SMutasiKapak", true, 998
-    lapis.ResetOnSpawn = false
-    pcall(function() lapis.ScreenInsets = Enum.ScreenInsets.None end)
-    lapis.Parent = gethui and gethui() or game:GetService("CoreGui")
+-- ===== Deteksi buah yang sedang dibawa + ESP pemain =====
+;(function()
+    env.SMESP = false
+    local jejak = setmetatable({}, {__mode = "k"})  -- calon buah yang belum pasti ikut bergerak
+    local zonaBuah = setmetatable({}, {__mode = "k"})
 
-    local bola = buat("Frame", {AnchorPoint = Vector2.new(0, 0.5), Position = UDim2.fromOffset(270, 34),
-        Size = UDim2.fromOffset(40, 40), BackgroundColor3 = Color3.fromRGB(10, 10, 12),
-        BackgroundTransparency = 0.15, Visible = false}, lapis)
-    bulat(bola)
-    local kapak = env.SMGambar(env.SMKapak, bola, 2, 3)
-    Instance.new("UIScale", kapak).Scale = 0.65
+    local function miripBuah(m)
+        local n = m.Name:lower()
+        if n:find("fruit") or n:find("buah") then return true end
+        for k in pairs(m:GetAttributes()) do
+            local kk = k:lower()
+            if kk:find("fruit") or kk:find("mutat") or kk:find("mutasi") then return true end
+        end
+        return next(bacaMutasi(m)) ~= nil
+    end
 
-    -- cari ujung kanan deretan tombol di kiri atas
-    local function letakkan()
-        local v = workspace.CurrentCamera.ViewportSize
-        local asal = lapis.AbsolutePosition
-        local kanan, tengah = 0, 34
-        pcall(function()
-            local r = GuiService.TopbarInset
-            if r.Height > 0 then kanan, tengah = r.Min.X, r.Min.Y + r.Height / 2 end
-        end)
-        for _, o in ipairs(player.PlayerGui:GetDescendants()) do
-            if o:IsA("GuiButton") and terlihat(o) then
-                local u, q = o.AbsoluteSize, o.AbsolutePosition - asal
-                local x, y = q.X + u.X / 2, q.Y + u.Y / 2
-                if u.X > 20 and u.X < 90 and u.Y < 90 and y < v.Y * 0.16
-                    and x < v.X * 0.34 and q.X + u.X > kanan then
-                    kanan, tengah = q.X + u.X, y
+    -- benda (bukan aksesori / alat) yang dipegang di atas kepala
+    function env.SMDibawa(plr)
+        local c = plr.Character
+        local kepala = c and c:FindFirstChild("Head")
+        local root = c and c:FindFirstChild("HumanoidRootPart")
+        if not (kepala and root) then return nil end
+        local function diAtas(part)
+            local d = part.Position - kepala.Position
+            return d.Y > 1.2 and d.Y < 12 and Vector2.new(d.X, d.Z).Magnitude < 5
+        end
+        -- 1) tersambung (weld) ke badan
+        for _, part in ipairs(root:GetConnectedParts(true)) do
+            if diAtas(part) and not part:FindFirstAncestorWhichIsA("Accessory")
+                and not part:FindFirstAncestorWhichIsA("Tool") then
+                local m = part:FindFirstAncestorWhichIsA("Model")
+                if m == c or not m then m = part end
+                return m
+            end
+        end
+        -- 2) tidak di-weld: harus mirip buah DAN ikut bergerak bersama pemain
+        local saring = OverlapParams.new()
+        saring.FilterType, saring.FilterDescendantsInstances = Enum.RaycastFilterType.Exclude, {c}
+        for _, part in ipairs(workspace:GetPartBoundsInBox(CFrame.new(kepala.Position + Vector3.new(0, 4, 0)),
+            Vector3.new(6, 6, 6), saring)) do
+            local m = part:FindFirstAncestorWhichIsA("Model")
+            if m and diAtas(part) and not pohonData[m] and m:GetExtentsSize().Magnitude < 16 and miripBuah(m) then
+                local beda = m:GetPivot().Position - root.Position
+                local j = jejak[m]
+                if not j then
+                    jejak[m] = {beda = beda, pos = root.Position}
+                elseif (beda - j.beda).Magnitude > 2 then
+                    jejak[m] = {beda = beda, pos = root.Position}
+                elseif j.ikut or (root.Position - j.pos).Magnitude > 4 then
+                    j.ikut = true
+                    return m
                 end
             end
         end
-        bola.Position = UDim2.fromOffset(kanan + 8, tengah)
+        return nil
+    end
+
+    local function zonaTerdekat(posisi)
+        local z, jarak = nil, 40
+        for o, n in pairs(zonaData) do
+            if o.Parent then
+                local ok, p = pcall(function() return o:GetPivot().Position end)
+                if ok and (p - posisi).Magnitude < jarak then z, jarak = n, (p - posisi).Magnitude end
+            end
+        end
+        return z
+    end
+
+    local wadahEsp = Instance.new("Folder")
+    wadahEsp.Name = "SMEsp"
+    wadahEsp.Parent = gui
+    local pasang = {}
+
+    local function hapus(plr)
+        local e = pasang[plr]
+        if e then
+            for _, o in ipairs({e.garis, e.kotak, e.papan}) do o:Destroy() end
+            pasang[plr] = nil
+        end
+    end
+
+    local function buatEsp(c, kepala, root)
+        local garisBadan = Instance.new("Highlight")
+        garisBadan.FillTransparency, garisBadan.OutlineColor = 1, Color3.new(1, 1, 1)
+        garisBadan.DepthMode, garisBadan.Adornee = Enum.HighlightDepthMode.AlwaysOnTop, c
+        garisBadan.Parent = wadahEsp
+
+        local function papanBaru(adornee, ukuran, geser)
+            local b = Instance.new("BillboardGui")
+            b.Adornee, b.Size, b.AlwaysOnTop, b.StudsOffsetWorldSpace = adornee, ukuran, true, geser
+            b.Parent = wadahEsp
+            return b
+        end
+        local kotak = papanBaru(root, UDim2.fromScale(4.5, 6), Vector3.new(0, 0, 0))
+        local bingkaiKotak = Instance.new("Frame")
+        bingkaiKotak.Size, bingkaiKotak.BackgroundTransparency = UDim2.new(1, -4, 1, -4), 1
+        bingkaiKotak.Position, bingkaiKotak.Parent = UDim2.fromOffset(2, 2), kotak
+        garis(bingkaiKotak, Color3.new(1, 1, 1), 1.5)
+
+        local papan = papanBaru(root, UDim2.fromOffset(150, 130), Vector3.new(0, 2.2, 0))
+        papan.SizeOffset = Vector2.new(0, 0.5) -- bagian bawah papan menempel di atas kotak
+        local teks = Instance.new("TextLabel")
+        teks.AnchorPoint, teks.Position = Vector2.new(0.5, 1), UDim2.new(0.5, 0, 1, -2)
+        teks.AutomaticSize, teks.Size = Enum.AutomaticSize.XY, UDim2.fromOffset(0, 0)
+        teks.BackgroundColor3, teks.BackgroundTransparency = Color3.new(0, 0, 0), 0.45
+        teks.Font, teks.TextSize, teks.TextColor3 = Enum.Font.GothamBold, 11, Color3.new(1, 1, 1)
+        teks.Parent = papan
+        local tepiTeks = Instance.new("UIPadding", teks)
+        tepiTeks.PaddingLeft, tepiTeks.PaddingRight = UDim.new(0, 5), UDim.new(0, 5)
+        tepiTeks.PaddingTop, tepiTeks.PaddingBottom = UDim.new(0, 2), UDim.new(0, 2)
+        garis(teks, Color3.new(1, 1, 1), 1)
+        local tali = Instance.new("Frame")
+        tali.BorderSizePixel, tali.BackgroundColor3 = 0, Color3.new(1, 1, 1)
+        tali.AnchorPoint, tali.Position = Vector2.new(0.5, 1), UDim2.fromScale(0.5, 1)
+        tali.Parent = papan
+        return {c = c, garis = garisBadan, kotak = kotak, papan = papan, teks = teks, tali = tali}
+    end
+
+    local function segarkan(plr)
+        local c = plr.Character
+        local kepala = c and c:FindFirstChild("Head")
+        local root = c and c:FindFirstChild("HumanoidRootPart")
+        if not (kepala and root) then hapus(plr) return end
+        local e = pasang[plr]
+        if not e or e.c ~= c then
+            hapus(plr)
+            e = buatEsp(c, kepala, root)
+            pasang[plr] = e
+        end
+        local isi = plr.DisplayName
+        local buah = env.SMDibawa(plr)
+        if buah then
+            zonaBuah[buah] = zonaBuah[buah] or zonaPohon(buah) or zonaTerdekat(root.Position)
+            local mutasi = {}
+            for nama in pairs(bacaMutasi(buah)) do table.insert(mutasi, nama) end
+            isi = isi .. "\n(" .. (#mutasi > 0 and table.concat(mutasi, ", ") or "tanpa mutasi") .. ")"
+                .. "\n(zona " .. (zonaBuah[buah] or "?") .. ")"
+        end
+        e.teks.Text = isi
+        -- makin dekat, garisnya makin panjang (nama makin tinggi)
+        local jarak = (workspace.CurrentCamera.CFrame.Position - root.Position).Magnitude
+        local panjang = math.floor(math.clamp(70 - (jarak - 15) * 1.2, 22, 70))
+        e.tali.Size = UDim2.fromOffset(2, panjang)
+        e.teks.Position = UDim2.new(0.5, 0, 1, -panjang)
+    end
+
+    env.SMFruit = false
+    local tandaBuah = {}
+    local function hapusBuah(o)
+        local e = tandaBuah[o]
+        if e then
+            e.garis:Destroy()
+            e.papan:Destroy()
+            for _, g in pairs(e.buah) do g:Destroy() end
+            tandaBuah[o] = nil
+        end
+    end
+    -- buah bermutasi di dalam / di sekitar pohon (disimpan 1,5 detik supaya ringan)
+    local cacheBuah = setmetatable({}, {__mode = "k"})
+    local function buahPohon(o)
+        local c = cacheBuah[o]
+        if c and os.clock() - c.t < 1.5 then return c.daftar end
+        local daftar, sudah = {}, {}
+        local cf, ukuran = o:GetBoundingBox()
+        for _, part in ipairs(workspace:GetPartBoundsInBox(cf, ukuran + Vector3.new(6, 6, 6))) do
+            local m = part:FindFirstAncestorWhichIsA("Model")
+            if m and m ~= o and not sudah[m] then
+                sudah[m] = true
+                if not milikPemain(m) and m:GetExtentsSize().Magnitude < 16 and miripBuah(m) then
+                    local hasil = bacaMutasi(m)
+                    if next(hasil) then table.insert(daftar, {obj = m, hasil = hasil}) end
+                end
+            end
+        end
+        cacheBuah[o] = {t = os.clock(), daftar = daftar}
+        return daftar
+    end
+
+    -- objek pohon yang berada di dalam pohon lain digabung ke induknya
+    local function anakPohon(o)
+        local a = o.Parent
+        while a and a ~= workspace do
+            if pohonData[a] then return true end
+            a = a.Parent
+        end
+        return false
+    end
+
+    local sudahDiingatkan = setmetatable({}, {__mode = "k"})
+
+    -- semua label melayang di dunia / PlayerGui, dipakai untuk menemukan buahnya
+    local papanDunia = setmetatable({}, {__mode = "k"})
+    local function catatPapan(o)
+        if o:IsA("BillboardGui") then papanDunia[o] = true end
+    end
+    for _, akar in ipairs({workspace, player:WaitForChild("PlayerGui")}) do
+        table.insert(koneksi, akar.DescendantAdded:Connect(catatPapan))
+        task.spawn(function()
+            for n, o in ipairs(akar:GetDescendants()) do
+                if n % 4000 == 0 then task.wait() end
+                catatPapan(o)
+            end
+        end)
+    end
+
+    local function objekBuah(g)
+        local a = g.Adornee or g.Parent
+        if a and a:IsA("Attachment") then a = a.Parent end
+        if not a then return nil end
+        local m = a:IsA("Model") and a or a:FindFirstAncestorWhichIsA("Model")
+        if m and not pohonData[m] and m:GetExtentsSize().Magnitude < 60 then return m end
+        if a:IsA("BasePart") or a:IsA("Model") then return a end
+    end
+
+    local tandaLangsung = {}
+    local ingatBuah = {} -- buah bermutasi yang pernah terlihat
+    env.SMDiambil = setmetatable({}, {__mode = "k"})
+    local tinggiMaks = setmetatable({}, {__mode = "k"})
+    -- tinggi bagian yang masih terlihat; 0 = sudah tidak terlihat
+    local function tinggiTampak(obj)
+        local bawah, atas = math.huge, -math.huge
+        local isi = obj:GetDescendants()
+        table.insert(isi, obj)
+        for _, d in ipairs(isi) do
+            if d:IsA("BasePart") and d.Transparency < 0.95 then
+                local cf, u = d.CFrame, d.Size
+                local h = (math.abs(cf.RightVector.Y) * u.X + math.abs(cf.UpVector.Y) * u.Y
+                    + math.abs(cf.LookVector.Y) * u.Z) / 2
+                bawah, atas = math.min(bawah, d.Position.Y - h), math.max(atas, d.Position.Y + h)
+            end
+        end
+        return atas > bawah and atas - bawah or 0
+    end
+    local function masihBerdiri(o)
+        local h = tinggiTampak(o)
+        tinggiMaks[o] = math.max(tinggiMaks[o] or 0, h)
+        return h >= TINGGI_MIN and h >= tinggiMaks[o] * 0.5
+    end
+    local function segarkanLangsung(hrp)
+        for g in pairs(papanDunia) do
+            if g.Parent and g.Enabled then
+                local hasil, nama, papanInfo = {}, nil, false
+                for _, t in ipairs(g:GetDescendants()) do
+                    if t:IsA("TextLabel") and t.Visible then
+                        local teks = t.ContentText
+                        -- papan telur / jadwal mutasi bukan buah
+                        if teks:find("XP") or teks:find("Mutasi") or teks:find("berikutnya") then papanInfo = true end
+                        local h = {}
+                        cocok(teks, h)
+                        for m in pairs(h) do hasil[m] = true end
+                        if not nama and not next(h) and teks:find("%a") then nama = teks end
+                    end
+                end
+                local daftarM = {}
+                for _, m in ipairs(MUTASI) do
+                    if hasil[m] and cfg.pilih[m] then table.insert(daftarM, m) end
+                end
+                local obj = not papanInfo and #daftarM > 0 and objekBuah(g)
+                if obj and obj:IsDescendantOf(workspace) and not milikPemain(obj) then
+                    local lama = ingatBuah[obj]
+                    ingatBuah[obj] = {m = daftarM, nama = nama or "Buah",
+                        z = (lama and lama.z) or zonaPohon(obj) or zonaTerdekat(obj:GetPivot().Position)}
+                end
+            end
+        end
+
+        local urut = {}
+        for obj, d in pairs(ingatBuah) do
+            if not obj:IsDescendantOf(workspace) or env.SMDiambil[obj] or milikPemain(obj)
+                or tinggiTampak(obj) == 0 then
+                ingatBuah[obj] = nil
+            else
+                local jarak = hrp and (obj:GetPivot().Position - hrp.Position).Magnitude or math.huge
+                table.insert(urut, {obj = obj, d = d, jarak = jarak})
+            end
+        end
+        table.sort(urut, function(a, b) return a.jarak < b.jarak end)
+
+        local ada = {}
+        for i, c in ipairs(urut) do
+            if env.SMFruit and i <= 12 then
+                local obj = c.obj
+                ada[obj] = true
+                local e = tandaLangsung[obj]
+                if not e then
+                    local hl = Instance.new("Highlight")
+                    hl.DepthMode, hl.Adornee, hl.Parent = Enum.HighlightDepthMode.AlwaysOnTop, obj, wadahEsp
+                    local b = Instance.new("BillboardGui")
+                    b.Adornee, b.Size, b.AlwaysOnTop = obj, UDim2.fromOffset(190, 34), true
+                    b.Parent = wadahEsp
+                    local t = Instance.new("TextLabel")
+                    t.BackgroundTransparency, t.Size = 1, UDim2.fromScale(1, 1)
+                    t.Font, t.TextSize, t.TextStrokeTransparency, t.Parent = Enum.Font.GothamBold, 12, 0, b
+                    e = {garis = hl, papan = b, teks = t}
+                    tandaLangsung[obj] = e
+                end
+                local warna = c.jarak <= JARAK_DEKAT and Color3.fromRGB(255, 60, 60) or Color3.fromRGB(255, 220, 60)
+                e.garis.OutlineColor, e.garis.FillColor, e.garis.FillTransparency = warna, warna, 0.6
+                e.teks.TextColor3 = warna
+                e.teks.Text = "🍎 " .. c.d.nama .. " " .. table.concat(c.d.m, ", ")
+                    .. (c.jarak < math.huge and ("\n" .. math.floor(c.jarak) .. " stud") or "")
+            end
+        end
+        for obj, e in pairs(tandaLangsung) do
+            if not ada[obj] then
+                e.garis:Destroy()
+                e.papan:Destroy()
+                tandaLangsung[obj] = nil
+            end
+        end
+    end
+
+    -- zona tempat kita berdiri (dari pohon terdekat)
+    local zonaSaya
+    local function bacaZonaSaya(hrp)
+        local jarak = 80
+        for o, n in pairs(zonaData) do
+            if o.Parent then
+                local d = o:GetPivot().Position - hrp.Position
+                local datar = Vector2.new(d.X, d.Z).Magnitude
+                if datar < jarak then zonaSaya, jarak = n, datar end
+            end
+        end
+    end
+
+    -- popup: daftar mutasi + zona + sisa zona; peringatan mulai 3 zona sebelumnya
+    local dilihat, diingatkan = {}, {}
+    local function segarkanPopup(calon, hrp)
+        if hrp then bacaZonaSaya(hrp) end
+        local daftar, ada = {}, {}
+        local function tambahkan(m, z)
+            local k = m .. "|" .. tostring(z)
+            if ada[k] or not z then return end
+            ada[k] = true
+            local selisih = zonaSaya and (z - zonaSaya)
+            local teks = (EMOJI[m] or "•") .. " " .. m .. " zona " .. z
+            local dekat = selisih ~= nil and math.abs(selisih) <= 3
+            if selisih == 0 then
+                teks = teks .. " (zona ini)"
+            elseif selisih then
+                teks = teks .. (selisih > 0 and " kurang " or " mundur ") .. math.abs(selisih) .. " zona"
+            end
+            if dekat then teks = "⚠️ " .. teks end
+            table.insert(daftar, {k = k, teks = teks, dekat = dekat, jauh = selisih and math.abs(selisih) or 999})
+        end
+        for _, c in ipairs(calon) do
+            for _, label in ipairs(c.m) do
+                for _, m in ipairs(MUTASI) do
+                    if label == (EMOJI[m] or "") .. " " .. m then tambahkan(m, zonaData[c.o]) end
+                end
+            end
+        end
+        for _, d in pairs(ingatBuah) do
+            for _, m in ipairs(d.m) do tambahkan(m, d.z) end
+        end
+        table.sort(daftar, function(a, b)
+            if a.jauh ~= b.jauh then return a.jauh < b.jauh end
+            return a.k < b.k
+        end)
+        if not env.SMPopup or os.clock() < (env.SMTahanIngat or 0) then return end
+
+        local bunyi, baru = false, {}
+        for _, d in ipairs(daftar) do
+            local peringatanBaru = d.dekat and not diingatkan[d.k]
+            if peringatanBaru then diingatkan[d.k], bunyi = true, true end
+            if peringatanBaru or not dilihat[d.k] then table.insert(baru, d.teks) end
+            dilihat[d.k] = true
+        end
+        for k in pairs(dilihat) do
+            if not ada[k] then dilihat[k], diingatkan[k] = nil, nil end
+        end
+        if bunyi then env.SMSuara.main("selesai") end
+
+        if env.SMZona then -- permanen selama di zona pertanian
+            local isi = {}
+            for i, d in ipairs(daftar) do
+                if i == 5 and #daftar > 5 then
+                    table.insert(isi, "+" .. (#daftar - 4) .. " mutasi lainnya")
+                    break
+                end
+                table.insert(isi, d.teks)
+            end
+            env.SMSet(isi)
+        else -- di luar zona hanya sebentar
+            for i = 1, math.min(#baru, 5) do env.SMPopup(baru[i]) end
+        end
+    end
+
+    local function segarkanBuah()
+        local ada, calon = {}, {}
+        local char = player.Character
+        local hrp = char and char:FindFirstChild("HumanoidRootPart")
+        for o, hasil in pairs(pohonData) do
+            if o.Parent and not lamaSet[o] and not anakPohon(o) then
+                local buah = buahPohon(o)
+                local gabung = {}
+                for m in pairs(hasil) do gabung[m] = true end
+                for _, f in ipairs(buah) do
+                    for m in pairs(f.hasil) do gabung[m] = true end
+                end
+                local daftarM = {}
+                for _, m in ipairs(MUTASI) do
+                    if gabung[m] and cfg.pilih[m] then table.insert(daftarM, (EMOJI[m] or "") .. " " .. m) end
+                end
+                if #daftarM > 0 and masihBerdiri(o) then -- hemat: cek tinggi hanya pohon bermutasi
+                    -- jarak ke buah terdekat; kalau tidak ada buah, ke pohonnya
+                    local target, jarak = o, math.huge
+                    if hrp then
+                        for _, f in ipairs(buah) do
+                            local d = (f.obj:GetPivot().Position - hrp.Position).Magnitude
+                            if d < jarak then target, jarak = f.obj, d end
+                        end
+                        local d = o:GetPivot().Position - hrp.Position
+                        jarak = math.min(jarak, Vector2.new(d.X, d.Z).Magnitude)
+                    elseif buah[1] then
+                        target = buah[1].obj
+                    end
+                    table.insert(calon, {o = o, m = daftarM, target = target, jarak = jarak, buah = #buah})
+                end
+            end
+        end
+        table.sort(calon, function(a, b) return a.jarak < b.jarak end) -- yang terdekat diutamakan
+
+        for i, c in ipairs(calon) do
+            local o = c.o
+            local dekat = c.jarak <= JARAK_DEKAT
+            if env.SMFruit and i <= 18 then -- Roblox membatasi jumlah Highlight
+                ada[o] = true
+                local e = tandaBuah[o]
+                if not e then
+                    local g = Instance.new("Highlight")
+                    g.DepthMode, g.Adornee, g.Parent = Enum.HighlightDepthMode.AlwaysOnTop, o, wadahEsp
+                    local b = Instance.new("BillboardGui")
+                    b.Size, b.AlwaysOnTop = UDim2.fromOffset(190, 56), true
+                    b.StudsOffsetWorldSpace, b.Parent = Vector3.new(0, 4, 0), wadahEsp
+                    local t = Instance.new("TextLabel")
+                    t.BackgroundTransparency, t.Size = 1, UDim2.fromScale(1, 1)
+                    t.Font, t.TextSize = Enum.Font.GothamBold, 11
+                    t.TextStrokeTransparency, t.Parent = 0, b
+                    e = {garis = g, papan = b, teks = t, buah = {}}
+                    tandaBuah[o] = e
+                end
+                local warna = dekat and Color3.fromRGB(255, 60, 60) or Color3.new(1, 1, 1)
+                e.garis.OutlineColor, e.garis.FillColor = warna, warna
+                e.garis.FillTransparency = dekat and 0.6 or 1
+                e.teks.TextColor3 = warna
+                e.papan.Adornee = c.target -- label menempel di buahnya
+
+                -- buah yang terpisah dari model pohon ikut diberi garis warna sama
+                local pakai = {}
+                for _, f in ipairs(buahPohon(o)) do
+                    if not f.obj:IsDescendantOf(o) and f.obj.Parent then
+                        pakai[f.obj] = true
+                        local g = e.buah[f.obj]
+                        if not g then
+                            g = Instance.new("Highlight")
+                            g.DepthMode, g.Adornee = Enum.HighlightDepthMode.AlwaysOnTop, f.obj
+                            g.FillTransparency, g.Parent = 1, wadahEsp
+                            e.buah[f.obj] = g
+                        end
+                        g.OutlineColor = warna
+                    end
+                end
+                for obj, g in pairs(e.buah) do
+                    if not pakai[obj] then g:Destroy() e.buah[obj] = nil end
+                end
+
+                e.teks.Text = (dekat and "⚠️ SUDAH DEKAT ⚠️\n" or "")
+                    .. table.concat(c.m, ", ")
+                    .. "\n" .. (c.buah > 0 and ("🍎 " .. c.buah .. " buah + 🌳 ") or "🌳 ") .. o.Name
+                    .. "\nzona " .. (zonaData[o] or "?")
+                    .. (c.jarak < math.huge and (" • " .. math.floor(c.jarak) .. " stud") or "")
+            end
+        end
+        for o in pairs(tandaBuah) do
+            if not ada[o] then hapusBuah(o) end
+        end
+        segarkanLangsung(hrp)
+        segarkanPopup(calon, hrp)
     end
 
     task.spawn(function()
-        local hitung = 0
         while aktif do
-            bola.Visible = cfg.latih == true
-            if cfg.latih then
-                if hitung % 8 == 0 then pcall(letakkan) end
-                hitung = hitung + 1
-                tween(kapak, 0.25, {Rotation = -40})
-                task.wait(0.27)
-                tween(kapak, 0.1, {Rotation = 20}, Enum.EasingStyle.Quad, Enum.EasingDirection.In)
-                task.wait(0.1)
-                for _ = 1, 4 do
-                    local px = Instance.new("Frame")
-                    px.BorderSizePixel, px.Size = 0, UDim2.fromOffset(3, 3)
-                    px.Position = UDim2.fromOffset(12, 26)
-                    px.BackgroundColor3 = Color3.fromRGB(255, 200, 110)
-                    px.ZIndex = 5
-                    px.Parent = bola
-                    tween(px, 0.3, {Position = px.Position + UDim2.fromOffset(math.random(-12, 6), math.random(-8, 10)),
-                        BackgroundTransparency = 1})
-                    task.delay(0.35, function() px:Destroy() end)
+            task.wait(0.7)
+            local ok, err = pcall(function()
+                for _, plr in ipairs(Players:GetPlayers()) do
+                    local buah = env.SMDibawa(plr)
+                    if buah and env.SMAmbil then
+                        env.SMDiambil[buah] = true
+                        local hasil = bacaMutasi(buah)
+                        local nama = buah.Name
+                        for _, t in ipairs(buah:GetDescendants()) do
+                            if t:IsA("TextLabel") and t:FindFirstAncestorWhichIsA("BillboardGui") then
+                                local h = {}
+                                cocok(t.ContentText, h)
+                                for m in pairs(h) do hasil[m] = true end
+                                if not next(h) and t.ContentText:find("%a") and nama == buah.Name then
+                                    nama = t.ContentText
+                                end
+                            end
+                        end
+                        local daftarM = {}
+                        for _, m in ipairs(MUTASI) do
+                            if hasil[m] and cfg.pilih[m] then table.insert(daftarM, m) end
+                        end
+                        if #daftarM > 0 then env.SMAmbil(plr.Name, table.concat(daftarM, ", "), nama) end
+                    end
                 end
-                task.wait(0.2)
-            else
-                task.wait(0.5)
+            end)
+            if not ok then warn("SMutasi ambil:", err) end
+        end
+    end)
+
+    task.spawn(function()
+        while aktif do
+            task.wait(0.4)
+            local okF, errF = pcall(segarkanBuah)
+            if not okF then warn("SMutasi esp buah:", errF) end
+            if env.SMESP then
+                for _, plr in ipairs(Players:GetPlayers()) do
+                    if plr ~= player then
+                        local ok, err = pcall(segarkan, plr)
+                        if not ok then warn("SMutasi esp:", err) end
+                    end
+                end
+            end
+            for plr in pairs(pasang) do
+                if not env.SMESP or not plr.Parent then hapus(plr) end
             end
         end
-        lapis:Destroy()
+        wadahEsp:Destroy()
     end)
+end)()
+
+-- ===== Tombol Auto Training kayu di sebelah Pertanian =====
+;(function()
+local induk = gethui and gethui() or game:GetService("CoreGui")
+local lama = induk:FindFirstChild("SMUjiKapak")
+if lama then lama:Destroy() end
+local gui = Instance.new("ScreenGui")
+gui.Name, gui.IgnoreGuiInset, gui.DisplayOrder, gui.ResetOnSpawn = "SMutasiKapak", true, 998, false
+pcall(function() gui.ScreenInsets = Enum.ScreenInsets.None end)
+gui.Parent = induk
+local function baru(kelas, p, parent)
+    local o = Instance.new(kelas)
+    for k, v in pairs(p) do o[k] = v end
+    o.Parent = parent
+    return o
+end
+local function rgb(r, g, b) return Color3.fromRGB(r, g, b) end
+local P = 4 -- ukuran satu "pixel"
+local function px(parent, x, y, w, h, warna, z)
+    return baru("Frame", {Position = UDim2.fromOffset(x * P, y * P), Size = UDim2.fromOffset(w * P, h * P),
+        BackgroundColor3 = warna, BorderSizePixel = 0, ZIndex = z or 1}, parent)
+end
+local function lapis(parent, w, h, z)
+    return baru("CanvasGroup", {Size = UDim2.fromOffset(w, h), BackgroundTransparency = 1, ZIndex = z}, parent)
 end
 
--- ===== Tampilan kaca: tembus pandang tapi tetap berwarna =====
-panel.BackgroundTransparency = 0.45
-for _, o in ipairs(panel:GetDescendants()) do
-    if o:IsA("GuiObject") and o.BackgroundTransparency == 0 then
-        o.BackgroundTransparency = 0.3
+
+local badanTombol = baru("TextButton", {Position = UDim2.new(0.68, 0, 0, 10), Size = UDim2.fromOffset(120, 45), BackgroundColor3 = rgb(150, 96, 50),
+    BorderSizePixel = 0, Text = "", AutoButtonColor = false}, gui)
+baru("UICorner", {CornerRadius = UDim.new(0, 11)}, badanTombol)
+baru("UIStroke", {Color = rgb(0, 0, 0), Thickness = 3, LineJoinMode = Enum.LineJoinMode.Round, ApplyStrokeMode = Enum.ApplyStrokeMode.Border}, badanTombol)
+local skala = baru("UIScale", {}, badanTombol)
+-- latar pixel: matahari terbenam, gunung, hutan, rumput
+local papan = baru("Frame", {Size = UDim2.fromScale(1, 1), BackgroundColor3 = rgb(255, 255, 255), BorderSizePixel = 0}, badanTombol)
+baru("UICorner", {CornerRadius = UDim.new(0, 11)}, papan)
+baru("UIGradient", {Rotation = 90, Color = ColorSequence.new({ColorSequenceKeypoint.new(0, rgb(86, 68, 110)),
+    ColorSequenceKeypoint.new(0.3, rgb(214, 66, 44)), ColorSequenceKeypoint.new(0.62, rgb(255, 150, 38)),
+    ColorSequenceKeypoint.new(1, rgb(255, 170, 50))})}, papan)
+-- dasar rumput membulat, supaya sudut bawah sehalus sudut atas
+baru("UICorner", {CornerRadius = UDim.new(0, 11)}, baru("Frame", {Position = UDim2.new(0, 0, 1, -22),
+    Size = UDim2.new(1, 0, 0, 22), BackgroundColor3 = rgb(58, 100, 34), BorderSizePixel = 0}, papan))
+local function blokPx(x, y, w, h, warna) -- kisi 40 x 15
+    w, h = math.min(w, 40 - x), math.min(h, 15 - y) -- jangan keluar tepi
+    if y + h > 11 then -- baris bawah tidak boleh masuk ke lengkungan sudut
+        local kanan = math.min(x + w, 36)
+        x = math.max(x, 4)
+        w = kanan - x
+        if w <= 0 then return end
     end
+    baru("Frame", {Position = UDim2.fromScale(x / 40, y / 15), Size = UDim2.fromScale(w / 40, h / 15),
+        BackgroundColor3 = warna, BorderSizePixel = 0}, papan)
 end
-logo.BackgroundTransparency = 0.35
-logo.Text = ""
-cincin.Visible = false
+for i = 0, 13 do
+    blokPx((i * 11) % 37, 1 + (i * 3) % 5, 3 + i % 3, 0.5, i < 7 and rgb(214, 66, 44) or rgb(255, 176, 56))
+end
+blokPx(10, 6, 4, 4, rgb(255, 200, 62))
+blokPx(9, 7, 6, 3, rgb(255, 200, 62))
+for x = 0, 39 do
+    local jauh = 9.5 - math.max(0, 2 - math.abs(x - 6) * 0.45)
+    blokPx(x, jauh, 1.1, 15 - jauh, rgb(84, 70, 106))
+    local tinggi = math.max(0, 6.5 - math.abs(x - 25) * 0.55)
+    local y = 11 - tinggi
+    blokPx(x, y, 1.1, 15 - y, rgb(46, 56, 90))
+    if x < 25 and tinggi > 2 then blokPx(x, y, 1.1, 1.2, rgb(226, 74, 40)) end
+    blokPx(x, 11 - (x * 7 % 3) * 0.4, 1.1, 2, rgb(20, 48, 40))
+end
+blokPx(0, 12.3, 40, 2.7, rgb(58, 100, 34))
+for x = 0, 39, 2 do blokPx(x + x % 3 * 0.3, 13.2 + (x % 5) * 0.2, 0.7, 1.8, rgb(28, 66, 30)) end
+local function tulisan(y, h, ukuran)
+    local l = baru("TextLabel", {Position = UDim2.new(0, 46, y, 0), Size = UDim2.new(1, -50, h, 0), BackgroundTransparency = 1,
+        Font = Enum.Font.FredokaOne, TextScaled = true, TextColor3 = rgb(255, 255, 255), ZIndex = 3}, badanTombol)
+    baru("UITextSizeConstraint", {MaxTextSize = ukuran}, l)
+    baru("UIStroke", {Color = rgb(30, 18, 10), Thickness = 1.8}, l)
+    return l
+end
+local judul = tulisan(0.08, 0.5, 15)
+judul.Text = "Auto Training"
+local keadaan = tulisan(0.56, 0.36, 12)
+local bingkai = baru("CanvasGroup", {Size = UDim2.fromScale(1, 1), BackgroundColor3 = rgb(0, 0, 0), BorderSizePixel = 0}, badanTombol)
+local sudutBingkai = baru("UICorner", {CornerRadius = UDim.new(0, 11)}, bingkai)
+papan.Parent = bingkai
+-- bingkai dalam, meniru tombol Pangkalan / Pertanian
+local dalam = baru("Frame", {Position = UDim2.fromOffset(2, 2), Size = UDim2.new(1, -4, 1, -4), BackgroundTransparency = 1,
+    ZIndex = 2, Visible = false}, badanTombol)
+baru("UICorner", {CornerRadius = UDim.new(0, 9)}, dalam)
+baru("UIStroke", {Color = rgb(150, 92, 44), Thickness = 2, Transparency = 0.15}, dalam)
+badanTombol.BackgroundColor3 = rgb(0, 0, 0)
+badanTombol.Visible = false
+local merah = baru("Frame", {Size = UDim2.fromScale(1, 1), BackgroundColor3 = rgb(130, 14, 14), BackgroundTransparency = 0.2,
+    BorderSizePixel = 0, Visible = false, ZIndex = 2}, bingkai)
+-- pancaran merah di LUAR tombol (latar tombol tetap gambar asli)
+local aura = baru("Frame", {Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, Visible = false}, badanTombol)
+local cincin = {}
+for i = 1, 4 do
+    local f = baru("Frame", {AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5),
+        Size = UDim2.new(1, i * 7, 1, i * 7), BackgroundTransparency = 1}, aura)
+    baru("UICorner", {CornerRadius = UDim.new(0, 11 + i * 3)}, f)
+    cincin[i] = baru("UIStroke", {Color = rgb(255, 30, 30), Thickness = 4}, f)
+end
+local pancar = {}
+for i = 1, 90 do
+    local f = baru("Frame", {AnchorPoint = Vector2.new(0.5, 0.5), BorderSizePixel = 0, ZIndex = 2,
+        BackgroundColor3 = i % 5 == 0 and rgb(255, 190, 60) or (i % 2 == 0 and rgb(255, 40, 30) or rgb(255, 90, 70))}, aura)
+    pancar[i] = {f = f, a = i / 90 * math.pi * 2, q = (i * 37 % 90) / 90, laju = 0.7 + (i % 7) * 0.12}
+end
+
+local kartu = baru("Frame", {Size = UDim2.fromOffset(56, 56), AnchorPoint = Vector2.new(0, 0.5),
+    Position = UDim2.new(0, 2, 0.5, 0), BackgroundTransparency = 1, ZIndex = 3}, bingkai)
+local ikonSkala = baru("UIScale", {Scale = 0.75}, kartu)
+local KULIT, GELAP, TERANG, ISI = rgb(132, 86, 48), rgb(86, 54, 30), rgb(170, 116, 66), rgb(232, 192, 128)
+local function batang(parent, y, h)
+    px(parent, 8.5, y, 3, h, KULIT)
+    px(parent, 8.5, y, 0.75, h, GELAP)
+    px(parent, 10.5, y, 0.5, h, TERANG)
+end
+local bawah = lapis(kartu, 56, 56, 2)
+batang(bawah, 9, 4.5)
+px(bawah, 7.5, 12.5, 5, 1, GELAP)
+local atas = lapis(kartu, 56, 56, 3)
+batang(atas, 3.5, 5.5)
+-- daun kotak-kotak seperti pohon di game
+for _, d in ipairs({{7, 0, 6, 1}, {6, 1, 8, 3}, {5.5, 2, 1, 1.5}, {7, 4, 6, 1}}) do
+    px(atas, d[1], d[2], d[3], d[4], rgb(72, 150, 52))
+end
+for i = 0, 27 do
+    local x, y = 6 + (i * 5 % 15) * 0.5, 0.5 + (i * 7 % 8) * 0.5
+    px(atas, x, y, 0.75, 0.75, i % 3 == 0 and rgb(124, 196, 74) or rgb(46, 112, 40), 2)
+end
+px(atas, 12, 3, 1, 1, rgb(200, 52, 48), 3)
+
+-- orang penebang
+local orang = lapis(kartu, 56, 56, 5)
+local KAUS, CELANA, MUKA = rgb(196, 52, 52), rgb(52, 70, 130), rgb(236, 184, 138)
+px(orang, 1.5, 5.5, 2.5, 2.25, MUKA)
+px(orang, 1.25, 5, 3, 1, rgb(240, 196, 60))
+px(orang, 3.25, 6.5, 0.4, 0.5, GELAP, 2)
+px(orang, 1.5, 7.75, 2.5, 3, KAUS)
+px(orang, 1.5, 10.5, 1, 2.5, CELANA)
+px(orang, 3, 10.5, 1, 2.5, CELANA)
+px(orang, 1.25, 12.75, 1.5, 0.75, GELAP)
+px(orang, 3, 12.75, 1.5, 0.75, GELAP)
+
+-- wajah marah (hanya saat auto ON lalu keluar zona)
+local wajahMarah = {
+    px(orang, 1.5, 6, 2.5, 1.75, rgb(232, 70, 50), 3),
+    px(orang, 2.4, 6.1, 0.6, 0.35, rgb(20, 8, 8), 4), px(orang, 2.9, 6.4, 0.5, 0.35, rgb(20, 8, 8), 4),
+    px(orang, 3.7, 6.1, 0.4, 0.35, rgb(20, 8, 8), 4), px(orang, 3.35, 6.4, 0.45, 0.35, rgb(20, 8, 8), 4),
+    px(orang, 3.3, 6.8, 0.4, 0.45, rgb(255, 255, 255), 4),
+    px(orang, 2.6, 7.3, 1.3, 0.35, rgb(60, 8, 8), 4),
+    px(orang, 4.3, 4.2, 0.5, 1.5, rgb(255, 60, 50), 4), px(orang, 3.8, 4.7, 1.5, 0.5, rgb(255, 60, 50), 4),
+}
+for _, f in ipairs(wajahMarah) do f.Visible = false end
+
+-- takik bekas tebasan
+local takik = {}
+for i = 1, 4 do
+    local f = lapis(kartu, 56, 56, 4)
+    px(f, 8.5, 8.6 - i * 0.3, i * 0.6, 0.4 + i * 0.6, ISI)
+    f.Visible = false
+    takik[i] = f
+end
+
+-- tangan dan kapak; titik putar di bahu
+local function buatKapak(z)
+    local k = lapis(kartu, 48, 56, z)
+    k.AnchorPoint, k.Position = Vector2.new(0.5, 0.5), UDim2.fromOffset(12, 35)
+    px(k, 5.6, 1.5, 0.8, 6, rgb(214, 158, 92))
+    px(k, 4.75, 2, 0.9, 1.5, rgb(96, 104, 120))
+    px(k, 6.4, 1.5, 1.4, 2.5, rgb(178, 188, 204))
+    px(k, 7.8, 1, 0.8, 3.5, rgb(232, 240, 250))
+    px(k, 5.4, 5.25, 1.2, 2.25, KAUS, 2)
+    px(k, 5.4, 4.75, 1.2, 1, MUKA, 3)
+    return k
+end
+local bayang, kapak = buatKapak(6), buatKapak(7)
+bayang.Visible = false -- salinan bayangan ini yang membuat kapak tampak dobel
+
+local kilat = baru("Frame", {AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromOffset(34, 32),
+    BackgroundColor3 = rgb(255, 244, 200), BackgroundTransparency = 1, BorderSizePixel = 0, ZIndex = 9, Rotation = 45}, kartu)
+
+-- ===== Suasana tidur (auto OFF) dan marah (ON lalu keluar zona) =====
+local malam = baru("Frame", {Size = UDim2.fromScale(1, 1), BackgroundColor3 = rgb(255, 255, 255), BorderSizePixel = 0,
+    ZIndex = 2, Visible = false}, bingkai)
+baru("UICorner", {CornerRadius = UDim.new(0, 11)}, malam)
+baru("UIGradient", {Rotation = 90, Color = ColorSequence.new(rgb(10, 14, 44), rgb(42, 52, 104))}, malam)
+local function titik(x, y, w, h, warna) -- posisi skala supaya ikut ukuran tombol
+    local f = baru("Frame", {Position = UDim2.fromScale(x, y), Size = UDim2.fromOffset(w, h), BorderSizePixel = 0,
+        BackgroundColor3 = warna}, malam)
+    return f
+end
+local bintang = {}
+for i = 1, 14 do
+    bintang[i] = titik(0.04 + (i * 37 % 91) / 100, 0.06 + (i * 23 % 40) / 100, 2, 2, rgb(255, 248, 210))
+end
+local bulan = titik(0.86, 0.52, 13, 13, rgb(255, 236, 160))
+baru("UICorner", {CornerRadius = UDim.new(0.5, 0)}, bulan)
+local gigit = baru("Frame", {Position = UDim2.fromOffset(-4, -2), Size = UDim2.fromOffset(12, 12), BorderSizePixel = 0,
+    BackgroundColor3 = rgb(32, 40, 88)}, bulan)
+baru("UICorner", {CornerRadius = UDim.new(0.5, 0)}, gigit)
+baru("UICorner", {CornerRadius = UDim.new(0, 11)}, baru("Frame", {Position = UDim2.new(0, 0, 1, -22),
+    Size = UDim2.new(1, 0, 0, 22), BorderSizePixel = 0, BackgroundColor3 = rgb(24, 58, 48)}, malam))
+
+local tidur = lapis(kartu, 56, 56, 6)
+px(tidur, 0.5, 11.75, 2, 1, rgb(232, 232, 244))                 -- bantal
+px(tidur, 1, 9.75, 2.25, 2.25, rgb(236, 184, 138))              -- kepala
+px(tidur, 0.75, 9.25, 2.75, 0.9, rgb(240, 196, 60))             -- topi
+px(tidur, 1.75, 10.9, 0.55, 0.2, rgb(40, 26, 18), 2)            -- mata terpejam
+px(tidur, 2.6, 10.9, 0.55, 0.2, rgb(40, 26, 18), 2)
+local selimut = px(tidur, 3, 10.5, 4.5, 2.25, rgb(196, 52, 52), 2)
+px(tidur, 7.25, 11.5, 1.75, 1.25, rgb(52, 70, 130), 2)          -- kaki
+px(tidur, 8.75, 11.25, 0.75, 1.5, rgb(60, 36, 20), 3)
+tidur.Visible = false
+
+local function huruf(teks, warna)
+    local l = baru("TextLabel", {AnchorPoint = Vector2.new(0.5, 0.5), Size = UDim2.fromOffset(16, 16), BackgroundTransparency = 1,
+        Text = teks, Font = Enum.Font.FredokaOne, TextSize = 13, TextColor3 = warna, ZIndex = 9, Visible = false}, kartu)
+    baru("UIStroke", {Color = rgb(20, 14, 30), Thickness = 1.2}, l)
+    return l
+end
+local zzz = {}
+for i = 1, 3 do zzz[i] = huruf("Z", rgb(180, 214, 255)) end
+
+local adegan = {}
 do
-    local sapi = env.SMGambar(env.SMSapi, logo, 2, 3)
-    Instance.new("UIScale", sapi).Scale = 0.75
-    for _, f in ipairs(sapi:GetChildren()) do
-        if f:IsA("Frame") then f.BackgroundTransparency = 0.2 end
+    local function panggung()
+        local f = baru("Frame", {AnchorPoint = Vector2.new(0, 0.5), Position = UDim2.new(0, 3, 0.5, 0),
+            Size = UDim2.fromOffset(44, 42), BackgroundTransparency = 1, Visible = false, ZIndex = 2}, badanTombol)
+        return f, baru("UIScale", {}, f)
+    end
+    local function k(induk, x, y, w, h, warna, z)
+        return baru("Frame", {Position = UDim2.fromOffset(x, y), Size = UDim2.fromOffset(w, h),
+            BackgroundColor3 = warna, BorderSizePixel = 0, ZIndex = z or 1}, induk)
+    end
+    local function tulis(induk, teks, ukuran, warna)
+        local l = baru("TextLabel", {AnchorPoint = Vector2.new(0.5, 0.5), Size = UDim2.fromOffset(18, 18),
+            BackgroundTransparency = 1, Text = teks, Font = Enum.Font.FredokaOne, TextSize = ukuran,
+            TextColor3 = warna, ZIndex = 9}, induk)
+        baru("UIStroke", {Color = rgb(20, 14, 30), Thickness = 1.5}, l)
+        return l
+    end
+    local kulit, topi, baju = rgb(236, 184, 138), rgb(240, 196, 60), rgb(196, 52, 52)
+    local hitam, kayu = rgb(30, 20, 14), rgb(132, 86, 48)
+
+    -- TIDUR di kasur
+    adegan.tidur, adegan.skalaTidur = panggung()
+    local T = adegan.tidur
+    k(T, 1, 22, 4, 19, kayu)                 -- sandaran kasur
+    k(T, 1, 34, 42, 4, kayu)                 -- rangka
+    k(T, 39, 37, 4, 5, kayu)
+    k(T, 5, 30, 37, 4, rgb(225, 225, 238))   -- kasur
+    k(T, 5, 26, 13, 5, rgb(255, 255, 255))   -- bantal
+    k(T, 7, 18, 11, 10, kulit, 2)            -- kepala
+    k(T, 6, 15, 13, 4, topi, 3)
+    k(T, 9, 22, 3, 1, hitam, 3)              -- mata terpejam
+    k(T, 14, 22, 3, 1, hitam, 3)
+    k(T, 11, 25, 3, 2, rgb(150, 70, 60), 3)  -- mulut
+    adegan.selimut = k(T, 17, 23, 24, 11, baju, 4)
+    adegan.lipat = k(T, 17, 23, 4, 11, rgb(240, 240, 240), 5)
+    adegan.z = {}
+    for i = 1, 3 do adegan.z[i] = tulis(T, "Z", 10, rgb(180, 214, 255)) end
+
+    -- BERTANYA: penebang menghadap depan, garuk kepala, tanda tanya
+    adegan.tanya, adegan.skalaTanya = panggung()
+    local Q = adegan.tanya
+    k(Q, 11, 37, 7, 4, hitam)                -- sepatu
+    k(Q, 22, 37, 7, 4, hitam)
+    k(Q, 12, 30, 6, 8, rgb(52, 70, 130))     -- kaki
+    k(Q, 22, 30, 6, 8, rgb(52, 70, 130))
+    k(Q, 11, 21, 18, 11, baju)               -- badan
+    k(Q, 7, 22, 4, 10, baju)                 -- tangan kiri
+    k(Q, 7, 31, 4, 3, kulit)
+    adegan.lengan = k(Q, 29, 12, 4, 12, baju, 3) -- tangan kanan terangkat
+    adegan.jari = k(Q, 27, 9, 6, 4, kulit, 4)
+    k(Q, 12, 9, 16, 12, kulit, 2)            -- kepala
+    k(Q, 10, 6, 20, 4, topi, 3)
+    k(Q, 13, 3, 14, 4, topi, 3)
+    adegan.mata = {k(Q, 15, 13, 3, 3, hitam, 3), k(Q, 22, 13, 3, 3, hitam, 3)}
+    k(Q, 14, 11, 5, 1, hitam, 3)             -- alis terangkat sebelah
+    k(Q, 21, 10, 5, 1, hitam, 3)
+    k(Q, 18, 18, 4, 2, rgb(120, 50, 45), 3)  -- mulut
+    adegan.q = tulis(Q, "?", 20, rgb(255, 236, 90))
+    adegan.q2 = tulis(Q, "?", 12, rgb(255, 255, 255))
+end
+
+local offSejak
+local function suasana()
+    local t = os.clock()
+    local marah = cfg.latih and env.SMPeringatan == "Keluar Zona!"
+    -- baru tertidur setelah 20 detik OFF
+    if cfg.latih then offSejak = nil else offSejak = offSejak or t end
+    local ajak = not cfg.latih and env.SMPeringatan == "Masuk Zona!"
+    local lelap = not ajak and offSejak ~= nil and t - offSejak >= 20
+
+    aura.Visible, malam.Visible, tidur.Visible = marah, lelap, false
+    adegan.tidur.Visible, adegan.tanya.Visible = lelap, ajak
+    kartu.Visible = not (lelap or ajak)
+    local sk = math.max(0.6, badanTombol.Size.Y.Offset / 45)
+    adegan.skalaTidur.Scale, adegan.skalaTanya.Scale = sk, sk
+    if lelap then
+        local napas = math.floor(math.sin(t * 2) * 1.5 + 0.5)
+        adegan.selimut.Position = UDim2.fromOffset(17, 23 - napas)
+        adegan.selimut.Size = UDim2.fromOffset(24, 11 + napas)
+        adegan.lipat.Position, adegan.lipat.Size = adegan.selimut.Position, UDim2.fromOffset(4, 11 + napas)
+        for i, l in ipairs(adegan.z) do
+            local q = (t * 0.45 + i / 3) % 1
+            l.Position = UDim2.fromOffset(20 + q * 20, 20 - q * 16)
+            l.TextSize = 7 + q * 8
+            l.TextTransparency = q * q
+        end
+    elseif ajak then
+        local garuk = math.floor(math.sin(t * 14) * 1.5 + 0.5)
+        adegan.jari.Position = UDim2.fromOffset(27 + garuk, 9)
+        local kedip = (t % 2.6) < 0.12 and 1 or 3
+        for _, m in ipairs(adegan.mata) do m.Size = UDim2.fromOffset(3, kedip) end
+        adegan.q.Position = UDim2.fromOffset(39, 9 + math.sin(t * 5) * 3)
+        adegan.q.Rotation = math.sin(t * 3) * 18
+        adegan.q2.Position = UDim2.fromOffset(4, 10 - math.sin(t * 5) * 2)
+    end
+    orang.Visible, kapak.Visible = not lelap, not lelap
+    if lelap then bayang.GroupTransparency = 1 end
+    for _, f in ipairs(wajahMarah) do f.Visible = marah end
+    judul.Text = marah and "Keluar Zona!" or (ajak and "Mau latihan?" or (lelap and "Tidur dulu..." or "Auto Training"))
+
+    for i, l in ipairs(zzz) do
+        l.Visible = lelap
+        local q = (t * 0.45 + i / 3) % 1
+        l.Position = UDim2.fromOffset(11 + q * 24 + math.sin(q * 6) * 3, 36 - q * 30)
+        l.TextSize = 8 + q * 9
+        l.TextTransparency = q * q
+    end
+    if lelap then
+        for i, f in ipairs(bintang) do f.BackgroundTransparency = 0.35 + 0.35 * math.sin(t * 2.5 + i * 1.7) end
+        selimut.Size = UDim2.fromOffset(18, 9 + math.sin(t * 2) * 1.2) -- napas
+        selimut.Position = UDim2.fromOffset(12, 42 - math.sin(t * 2) * 1.2)
+    end
+    local tepiLuar = badanTombol:FindFirstChildOfClass("UIStroke")
+    if marah then
+        local denyut = (math.sin(t * 10) + 1) / 2
+        tepiLuar.Color = rgb(255, 25, 25):Lerp(rgb(255, 110, 60), denyut)
+        tepiLuar.Thickness = 3 + denyut * 2
+        for i, c in ipairs(cincin) do
+            c.Transparency = math.clamp(0.15 + i * 0.18 - denyut * 0.15, 0, 1)
+        end
+        local w, h = badanTombol.Size.X.Offset, badanTombol.Size.Y.Offset
+        for _, k in ipairs(pancar) do
+            local q = (k.q + t * k.laju) % 1
+            -- mulai dari tepi tombol lalu menyembur keluar
+            local cx, cy = math.cos(k.a), math.sin(k.a)
+            local tepiK = 1 / math.max(math.abs(cx) / (w / 2), math.abs(cy) / (h / 2), 0.001)
+            local r = tepiK + 4 + q * 34
+            local n = 2 + math.floor((1 - q) * 3) * 2
+            k.f.Position = UDim2.new(0.5, math.floor(cx * r), 0.5, math.floor(cy * r))
+            k.f.Size = UDim2.fromOffset(n, n)
+            k.f.BackgroundTransparency = q * q
+        end
+        orang.Position = UDim2.fromOffset(math.sin(t * 45) * 1.5, 0) -- gemetar marah
+        orang.Rotation = math.sin(t * 30) * 4
+        kapak.Rotation = -35 + math.sin(t * 22) * 14 -- kapak diacung-acungkan
+        bayang.GroupTransparency = 1
+    else
+        orang.Position, orang.Rotation = UDim2.fromOffset(0, 0), 0
+        tepiLuar.Color, tepiLuar.Thickness = rgb(0, 0, 0), 3
+    end
+    return marah
+end
+
+local serpih = {}
+local function semburan(n)
+    for _ = 1, n do
+        local s = math.random(2, 4)
+        local f = baru("Frame", {Size = UDim2.fromOffset(s, s), BorderSizePixel = 0, ZIndex = 7,
+            BackgroundColor3 = math.random() < 0.5 and ISI or TERANG}, kartu)
+        table.insert(serpih, {f = f, x = 31, y = 31, vx = -math.random(20, 80), vy = -math.random(20, 100), umur = 0})
     end
 end
+
+-- {waktu, sudut, jenis gerak}: angkat, tahan, tebas, pantul, kembali
+local KUNCI = {{0, 0}, {0.42, -55, "keluar"}, {0.52, -62, "halus"}, {0.64, 78, "masuk"},
+    {0.75, 58, "keluar"}, {0.84, 68, "halus"}, {1.15, 0, "halus"}}
+local function sudut(t)
+    for i = 2, #KUNCI do
+        local a, b = KUNCI[i - 1], KUNCI[i]
+        if t <= b[1] then
+            local p = math.clamp((t - a[1]) / (b[1] - a[1]), 0, 1)
+            if b[3] == "masuk" then p = p * p * p
+            elseif b[3] == "keluar" then p = 1 - (1 - p) ^ 3
+            else p = p * p * (3 - 2 * p) end
+            return a[2] + (b[2] - a[2]) * p
+        end
+    end
+    return 0
+end
+
+local t, pukul, kena, goyang, tumbang = 0, 0, false, 9, nil
+
+local function langkah(dt)
+    dt = math.min(dt, 0.05)
+    goyang = goyang + dt
+    if tumbang then
+        -- pohon roboh, lalu tumbuh lagi
+        tumbang = tumbang + dt
+        local p = math.min(1, tumbang / 0.8)
+        atas.Rotation = 80 * p * p
+        atas.Position = UDim2.fromOffset(26 * p * p, 22 * p * p)
+        atas.GroupTransparency = math.clamp((p - 0.6) / 0.4, 0, 1)
+        kapak.Rotation = kapak.Rotation * (1 - math.min(1, dt * 8))
+        bayang.GroupTransparency = 1
+        if tumbang > 1.1 then
+            local q = math.min(1, (tumbang - 1.1) / 0.5)
+            atas.Rotation, atas.GroupTransparency = 0, 1 - q
+            atas.Position = UDim2.fromOffset(0, -30 * (1 - q) ^ 3)
+            for _, f in ipairs(takik) do f.Visible = false end
+            if q >= 1 then tumbang, t, pukul, kena = nil, 0, 0, false end
+        end
+    else
+        t = t + dt
+        if t > 1.15 then t, kena = 0, false end
+        kapak.Rotation = sudut(t)
+        orang.Rotation = sudut(t) * 0.06
+        bayang.Rotation = sudut(math.max(0, t - 0.035))
+        bayang.GroupTransparency = (t > 0.54 and t < 0.68) and 0.55 or 1
+        if t >= 0.64 and not kena then
+            kena, goyang, pukul = true, 0, pukul + 1
+            for i, f in ipairs(takik) do f.Visible = i == pukul end
+            semburan(pukul == 4 and 16 or 8)
+            if pukul >= 4 then tumbang = 0 end
+        end
+    end
+    local geser = math.sin(goyang * 55) * 3 * math.exp(-goyang * 11)
+    bawah.Position = UDim2.fromOffset(geser * 0.4, 0)
+    if not tumbang then atas.Position = UDim2.fromOffset(geser, 0) end
+    local k = math.max(0, 1 - goyang / 0.14)
+    kilat.Size = UDim2.fromOffset(4 + 14 * (1 - k), 4 + 14 * (1 - k))
+    kilat.BackgroundTransparency = 1 - k
+    for i = #serpih, 1, -1 do
+        local s = serpih[i]
+        s.umur, s.vy = s.umur + dt, s.vy + 260 * dt
+        s.x, s.y = s.x + s.vx * dt, s.y + s.vy * dt
+        s.f.Position = UDim2.fromOffset(s.x, s.y)
+        s.f.Rotation = s.f.Rotation + s.vx * dt * 8
+        s.f.BackgroundTransparency = math.clamp((s.umur - 0.35) / 0.25, 0, 1)
+        if s.umur > 0.6 then s.f:Destroy() table.remove(serpih, i) end
+    end
+end
+
+badanTombol.Activated:Connect(function()
+    skala.Scale = 0.9
+    game:GetService("TweenService"):Create(skala, TweenInfo.new(0.3, Enum.EasingStyle.Back), {Scale = 1}):Play()
+    local tekanLatih = env.SMTekanLatih or env.SMKlikLatih
+    tekanLatih()
+end)
+
+-- cari tombol Pertanian, ikuti ukuran dan posisinya
+local function letakkan()
+    local asal, layar = gui.AbsolutePosition, gui.AbsoluteSize
+    local pusat = {}
+    for _, o in ipairs(player.PlayerGui:GetDescendants()) do
+        if (o:IsA("TextLabel") or o:IsA("TextButton")) and (o.Text == "Pertanian" or o.Text == "Pangkalan") and terlihat(o) then
+            local c = o.AbsolutePosition - asal + o.AbsoluteSize / 2
+            if c.Y > 0 and c.Y < layar.Y * 0.3 and o.TextTransparency < 0.9 and o.AbsoluteSize.X > 20 then pusat[o.Text] = c end
+        end
+    end
+    local a, b = pusat.Pangkalan, pusat.Pertanian
+    if not (a and b) or b.X - a.X < 40 then return nil end -- tersembunyi: pakai posisi terakhir
+    -- kedua tombol game simetris di tengah layar, jadi lebar satu tombol = jarak keduanya
+    local jarak = b.X - a.X
+    local w, h = jarak - 4, jarak * 0.375
+    -- di tengah layar (titik tengah kedua tombol), tepat di bawahnya
+    local x, y = layar.X / 2 - w / 2, b.Y + h / 2 + 6
+    return x, y, w, h
+end
+
+local introMulai, introSelesai = false, false
+local function intro(x, y, w, h)
+    introMulai = true
+    local TS = game:GetService("TweenService")
+    local function geser(o, dur, goal, gaya, arah)
+        TS:Create(o, TweenInfo.new(dur, gaya or Enum.EasingStyle.Quad, arah or Enum.EasingDirection.Out), goal):Play()
+    end
+    local sudutLuar = badanTombol:FindFirstChildOfClass("UICorner")
+    local teks = {}
+    for _, o in ipairs(badanTombol:GetChildren()) do
+        if o:IsA("TextLabel") then o.Visible = false table.insert(teks, o) end
+    end
+    papan.Position = UDim2.fromScale(0, -1.05)
+    atas.Position, bawah.Position = UDim2.fromOffset(0, 60), UDim2.fromOffset(0, 60)
+    orang.Position = UDim2.fromOffset(-34, 0)
+    kapak.Position, bayang.Position = UDim2.fromOffset(-22, 35), UDim2.fromOffset(-22, 35)
+    bayang.GroupTransparency = 1
+    -- a) lingkaran hitam bergaris
+    sudutLuar.CornerRadius, sudutBingkai.CornerRadius = UDim.new(0.5, 0), UDim.new(0.5, 0)
+    badanTombol.AnchorPoint = Vector2.new(0.5, 0.5)
+    badanTombol.Position, badanTombol.Size = UDim2.fromOffset(x + w / 2, y + h / 2), UDim2.fromOffset(0, 0)
+    badanTombol.Visible = true
+    geser(badanTombol, 0.35, {Size = UDim2.fromOffset(h, h)}, Enum.EasingStyle.Back)
+    task.wait(0.45)
+    geser(badanTombol, 0.3, {Size = UDim2.fromOffset(w, h)})
+    geser(sudutLuar, 0.3, {CornerRadius = UDim.new(0, 11)})
+    geser(sudutBingkai, 0.3, {CornerRadius = UDim.new(0, 11)})
+    task.wait(0.32)
+    badanTombol.AnchorPoint, badanTombol.Position = Vector2.new(0, 0), UDim2.fromOffset(x, y)
+    -- b) latar turun dari atas lalu memantul
+    geser(papan, 0.65, {Position = UDim2.fromScale(0, 0)}, Enum.EasingStyle.Bounce)
+    task.wait(0.68)
+    for _, o in ipairs(teks) do o.Visible = true end
+    -- c) pohon naik dari bawah
+    geser(atas, 0.45, {Position = UDim2.fromOffset(0, 0)}, Enum.EasingStyle.Back)
+    geser(bawah, 0.45, {Position = UDim2.fromOffset(0, 0)}, Enum.EasingStyle.Back)
+    task.wait(0.48)
+    -- d) orang berjalan dari kiri
+    local t0 = os.clock()
+    repeat
+        local p = math.min(1, (os.clock() - t0) / 0.9)
+        local dx, naik = -34 * (1 - p), -math.abs(math.sin(p * math.pi * 4)) * 3
+        orang.Position = UDim2.fromOffset(dx, naik)
+        orang.Rotation = math.sin(p * math.pi * 8) * 4 * (1 - p)
+        kapak.Position, bayang.Position = UDim2.fromOffset(12 + dx, 35 + naik), UDim2.fromOffset(12 + dx, 35 + naik)
+        task.wait()
+    until p >= 1
+    introSelesai = true
+end
+
+-- kebalikan animasi muncul: orang pergi, pohon turun, latar naik, lalu jadi lingkaran dan hilang
+local function keluar()
+    introSelesai = false
+    local TS = game:GetService("TweenService")
+    local function geser(o, dur, goal, gaya)
+        TS:Create(o, TweenInfo.new(dur * 0.4, gaya or Enum.EasingStyle.Quad, Enum.EasingDirection.In), goal):Play()
+    end
+    aura.Visible, malam.Visible, tidur.Visible = false, false, false
+    adegan.tidur.Visible, adegan.tanya.Visible, kartu.Visible = false, false, true
+    local tepiL = badanTombol:FindFirstChildOfClass("UIStroke")
+    tepiL.Color, tepiL.Thickness = rgb(0, 0, 0), 3
+    orang.Visible, kapak.Visible, bayang.GroupTransparency = true, true, 1
+    for _, f in ipairs(wajahMarah) do f.Visible = false end
+    for _, o in ipairs(kartu:GetChildren()) do if o:IsA("TextLabel") then o.Visible = false end end
+    local x, y = badanTombol.Position.X.Offset, badanTombol.Position.Y.Offset
+    local w, h = badanTombol.Size.X.Offset, badanTombol.Size.Y.Offset
+    geser(orang, 0.35, {Position = UDim2.fromOffset(-34, 0)})
+    geser(kapak, 0.35, {Position = UDim2.fromOffset(-22, 35)})
+    task.wait(0.144)
+    geser(atas, 0.25, {Position = UDim2.fromOffset(0, 60)}, Enum.EasingStyle.Back)
+    geser(bawah, 0.25, {Position = UDim2.fromOffset(0, 60)}, Enum.EasingStyle.Back)
+    task.wait(0.104)
+    for _, o in ipairs(badanTombol:GetChildren()) do if o:IsA("TextLabel") then o.Visible = false end end
+    geser(papan, 0.3, {Position = UDim2.fromScale(0, -1.05)})
+    task.wait(0.124)
+    local luar = badanTombol:FindFirstChildOfClass("UICorner")
+    badanTombol.AnchorPoint = Vector2.new(0.5, 0.5)
+    badanTombol.Position = UDim2.fromOffset(x + w / 2, y + h / 2)
+    geser(badanTombol, 0.22, {Size = UDim2.fromOffset(h, h)})
+    geser(luar, 0.22, {CornerRadius = UDim.new(0.5, 0)})
+    geser(sudutBingkai, 0.22, {CornerRadius = UDim.new(0.5, 0)})
+    task.wait(0.096)
+    geser(badanTombol, 0.22, {Size = UDim2.fromOffset(0, 0)}, Enum.EasingStyle.Back)
+    task.wait(0.096)
+    badanTombol.Visible = false
+    badanTombol.AnchorPoint, badanTombol.Position = Vector2.new(0, 0), UDim2.fromOffset(x, y)
+    badanTombol.Size = UDim2.fromOffset(w, h)
+end
+
+-- harus sembunyi? hanya kalau zona tebang / Pasar tampil di layar, atau tombol HUD kiri hilang (menu terbuka)
+local hudPernahAda = false; env.SMSebab = nil
+local function harusSembunyi()
+    local layar = gui.AbsoluteSize
+    local hud, sembunyiKan, diZona = false, false, false
+    local sebab
+    for _, o in ipairs(player.PlayerGui:GetDescendants()) do
+        if (o:IsA("TextLabel") or o:IsA("TextButton")) and o.TextTransparency < 0.9 then
+            local t = o.Text:gsub("<[^>]->", ""):lower():match("^%s*(.-)%s*$")
+            local zona = t == "ayunan otomatis" or t == "auto swing"
+            local pasar = false
+            for _, k in ipairs({"pasar", "market", "jual hewan peliharaan", "sell pets", "jejak kecepatan",
+                "speed trail", "trade", "trading", "perdagangan", "tukar"}) do
+                if t == k or (#k > 6 and t:find(k, 1, true) == 1) then pasar = true end
+            end
+            if t:sub(1, 5) == "toko " then pasar = true end -- Toko Gunung dll.
+            local kiri = t == "shop" or t == "indeks" or t == "index"
+            if (zona or pasar or kiri) and terlihat(o) then
+                local u = o.AbsoluteSize
+                local c = o.AbsolutePosition + u / 2
+                -- label yang digeser ke luar layar tidak dihitung
+                if u.X > 2 and u.Y > 2 and c.X > 0 and c.X < layar.X and c.Y > -60 and c.Y < layar.Y then
+                    if kiri then
+                        if c.X < layar.X * 0.3 then hud = true end
+                    elseif zona or (c.X > layar.X * 0.15 and c.X < layar.X * 0.85 and c.Y < layar.Y * 0.45) then
+                        sembunyiKan, sebab = true, "teks " .. o.Text
+                        if zona then diZona = true end
+                    end
+                end
+            end
+        end
+    end
+    if hud then hudPernahAda = true end
+    env.SMZona = diZona
+    return sembunyiKan or (hudPernahAda and not hud)
+end
+
+local jeda, tunggu, sibuk, cek, sembunyi = 9, 0, false, 0, false
+
+-- di zona pertanian (ada "Ayunan Otomatis"): muncul tombol Respawn
+local tombolRespawn = baru("TextButton", {Text = "", AutoButtonColor = false, Visible = false,
+    BackgroundColor3 = rgb(126, 84, 214), Position = UDim2.new(0.5, -60, 0, 10),
+    Size = UDim2.fromOffset(120, 45)}, gui)
+local skalaRespawn = baru("UIScale", {}, tombolRespawn)
+do
+    local function sudutkan(o, r) baru("UICorner", {CornerRadius = UDim.new(0, r)}, o) end
+    local function tepi(o, warna, tebal, mode)
+        return baru("UIStroke", {Color = warna, Thickness = tebal, LineJoinMode = Enum.LineJoinMode.Round,
+            ApplyStrokeMode = mode or Enum.ApplyStrokeMode.Border}, o)
+    end
+    sudutkan(tombolRespawn, 11)
+    tepi(tombolRespawn, rgb(0, 0, 0), 3)
+    -- isi terang di dalam bingkai gelap
+    local isi = baru("Frame", {Position = UDim2.fromOffset(4, 4), Size = UDim2.new(1, -8, 1, -8),
+        BackgroundColor3 = rgb(160, 118, 240), BorderSizePixel = 0, ClipsDescendants = true}, tombolRespawn)
+    sudutkan(isi, 7)
+    -- bintik-bintik kotak khas tombol game
+    for y = 0, 4 do
+        for x = 0, 13 do
+            baru("Frame", {Position = UDim2.fromOffset(3 + x * 8, 3 + y * 8), Size = UDim2.fromOffset(5, 5),
+                BackgroundColor3 = rgb(255, 255, 255), BackgroundTransparency = 0.82, BorderSizePixel = 0}, isi)
+        end
+    end
+    -- ikon panah putar gaya pixel
+    local PETA = {
+        "...#####.#.",
+        "..#######..",
+        ".###...###.",
+        ".##...####.",
+        "###........",
+        "##.......##",
+        "........###",
+        ".####...##.",
+        ".###...###.",
+        "..#######..",
+        ".#.#####...",
+    }
+    local ikon = baru("Frame", {AnchorPoint = Vector2.new(0, 0.5), Position = UDim2.new(0.05, 0, 0.5, 0),
+        Size = UDim2.fromOffset(33, 33), BackgroundTransparency = 1, ZIndex = 2}, tombolRespawn)
+    for lapis = 1, 2 do -- 1 = garis hitam, 2 = warna
+        for y, b in ipairs(PETA) do
+            for x = 1, #b do
+                if b:sub(x, x) == "#" then
+                    local o = lapis == 1 and 2 or 0
+                    baru("Frame", {Position = UDim2.fromOffset((x - 1) * 3 - o, (y - 1) * 3 - o),
+                        Size = UDim2.fromOffset(3 + o * 2, 3 + o * 2), BorderSizePixel = 0, ZIndex = lapis + 1,
+                        BackgroundColor3 = lapis == 1 and rgb(0, 0, 0)
+                            or (y <= 5 and rgb(150, 240, 255) or rgb(80, 190, 255))}, ikon)
+                end
+            end
+        end
+    end
+    local teks = baru("TextLabel", {Position = UDim2.new(0.34, 0, 0, 0), Size = UDim2.new(0.63, 0, 1, 0),
+        BackgroundTransparency = 1, Text = "Respawn", Font = Enum.Font.FredokaOne, TextScaled = true,
+        TextColor3 = rgb(255, 255, 255), ZIndex = 4}, tombolRespawn)
+    baru("UITextSizeConstraint", {MaxTextSize = 18}, teks)
+    tepi(teks, rgb(30, 18, 40), 2, Enum.ApplyStrokeMode.Contextual)
+    tombolRespawn.MouseButton1Down:Connect(function() skalaRespawn.Scale = 0.93 end)
+    tombolRespawn.MouseButton1Up:Connect(function() skalaRespawn.Scale = 1 end)
+    tombolRespawn.MouseLeave:Connect(function() skalaRespawn.Scale = 1 end)
+end
+local tombolEsp = tombolRespawn:Clone()
+do
+    local isi, label
+    for _, o in ipairs(tombolEsp:GetChildren()) do
+        if o:IsA("TextLabel") then label = o
+        elseif o:IsA("Frame") and o.BackgroundTransparency == 1 then o:Destroy()
+        elseif o:IsA("Frame") then isi = o end
+    end
+    label.Position, label.Size = UDim2.fromScale(0.05, 0), UDim2.fromScale(0.9, 1)
+    local function warnai()
+        label.Text = env.SMESP and "👁 ESP ON" or "👁 ESP OFF"
+        tombolEsp.BackgroundColor3 = env.SMESP and rgb(30, 130, 60) or rgb(90, 94, 110)
+        isi.BackgroundColor3 = env.SMESP and rgb(52, 180, 90) or rgb(125, 130, 148)
+    end
+    warnai()
+    tombolEsp.Parent = gui
+    tombolEsp.Activated:Connect(function()
+        env.SMSuara.main("klik")
+        env.SMESP = not env.SMESP
+        warnai()
+    end)
+end
+local tombolBuah = tombolRespawn:Clone()
+do
+    local isi, label, ikon
+    for _, o in ipairs(tombolBuah:GetChildren()) do
+        if o:IsA("TextLabel") then label = o
+        elseif o:IsA("Frame") and o.BackgroundTransparency == 1 then ikon = o
+        elseif o:IsA("Frame") then isi = o end
+    end
+    ikon:ClearAllChildren()
+    local PETA = { -- apel pixel: d = tangkai, h = daun, r = buah, p = kilap
+        ".....d.hh..",
+        ".....dhhh..",
+        "..rrrdrrr..",
+        ".rrrrrrrrr.",
+        "rrpprrrrrrr",
+        "rrprrrrrrrr",
+        "rrrrrrrrrrr",
+        "rrrrrrrrrrr",
+        ".rrrrrrrrr.",
+        "..rrrrrrr..",
+        "...rr.rr...",
+    }
+    local WARNA_IKON = {d = rgb(110, 70, 35), h = rgb(90, 210, 80), r = rgb(230, 60, 55), p = rgb(255, 170, 160)}
+    for lapis = 1, 2 do -- 1 = garis hitam, 2 = warna
+        for y, b in ipairs(PETA) do
+            for x = 1, #b do
+                local c = WARNA_IKON[b:sub(x, x)]
+                if c then
+                    local o = lapis == 1 and 2 or 0
+                    baru("Frame", {Position = UDim2.fromOffset((x - 1) * 3 - o, (y - 1) * 3 - o),
+                        Size = UDim2.fromOffset(3 + o * 2, 3 + o * 2), BorderSizePixel = 0, ZIndex = lapis + 1,
+                        BackgroundColor3 = lapis == 1 and rgb(0, 0, 0) or c}, ikon)
+                end
+            end
+        end
+    end
+    local function warnai()
+        label.Text = env.SMFruit and "Fruit ON" or "Fruit"
+        tombolBuah.BackgroundColor3 = env.SMFruit and rgb(176, 96, 20) or rgb(90, 94, 110)
+        isi.BackgroundColor3 = env.SMFruit and rgb(240, 150, 45) or rgb(125, 130, 148)
+    end
+    warnai()
+    tombolBuah.Parent = gui
+    tombolBuah.Activated:Connect(function()
+        env.SMSuara.main("klik")
+        env.SMFruit = not env.SMFruit
+        warnai()
+    end)
+end
+local sedangBawa = false
+local baris -- posisi baris Pangkalan / Pertanian terakhir yang terlihat
+local barisHilang = false
+tombolRespawn.Activated:Connect(function()
+    env.SMSuara.main("klik")
+    if env.SMRespawn then env.SMRespawn() end
+end)
+local sudahIntro = false
+local sambung
+sambung = RunService.RenderStepped:Connect(function(dt)
+    if not aktif then
+        sambung:Disconnect()
+        gui:Destroy()
+        return
+    end
+    jeda, tunggu, cek = jeda + dt, tunggu + dt, cek + dt
+    if cek > 0.2 then
+        cek = 0
+        local ok, hasil = pcall(harusSembunyi)
+        if ok then sembunyi = hasil and not env.SMPeringatan end
+        if env.SMSembunyiMenu then pcall(env.SMSembunyiMenu, sembunyi) end
+        local okB, bx = pcall(letakkan)
+        barisHilang = baris ~= nil and not (okB and bx)
+        local okD, buah = pcall(env.SMDibawa, player)
+        sedangBawa = okD and buah ~= nil
+    end
+    if jeda > 0.5 and not sibuk then
+        jeda = 0
+        local ok, x, y, w, h = pcall(letakkan)
+        if ok and x then
+            -- tengah-tengah Pangkalan dan Pertanian, sebaris dengan keduanya
+            baris = {x, y - h - 6, w, h}
+            ikonSkala.Scale = (h - 3) / 56
+            if introSelesai then badanTombol.Position, badanTombol.Size = UDim2.fromOffset(x, y), UDim2.fromOffset(w, h) end
+        end
+    end
+    -- Respawn di tempat Pangkalan, ESP di tempat Pertanian
+    local ganti = env.SMZona == true or sedangBawa or (barisHilang and not sembunyi)
+    tombolRespawn.Visible, tombolEsp.Visible, tombolBuah.Visible = ganti, ganti, ganti
+    if introSelesai then badanTombol.Visible = not ganti end
+    if baris then
+        local x, y, w, h = baris[1], baris[2], baris[3], baris[4]
+        tombolRespawn.Position = UDim2.fromOffset(x - w / 2 - 2, y)
+        tombolEsp.Position = UDim2.fromOffset(x + w / 2 + 2, y)
+        tombolRespawn.Size, tombolEsp.Size = UDim2.fromOffset(w, h), UDim2.fromOffset(w, h)
+        -- Fruit di baris bawah (tempat Auto Training yang sedang disembunyikan)
+        tombolBuah.Position = UDim2.fromOffset(x, y + h + 6)
+        tombolBuah.Size = UDim2.fromOffset(w, h)
+    else
+        tombolRespawn.Position = UDim2.new(0.5, -122, 0, 10)
+        tombolEsp.Position = UDim2.new(0.5, 2, 0, 10)
+        tombolBuah.Position = UDim2.new(0.5, -60, 0, 61)
+    end
+    -- muncul / menghilang sesuai keadaan layar
+    if not sibuk and sembunyi == introSelesai then
+        if sembunyi then -- langsung hilang
+            introSelesai = false
+            badanTombol.Visible = false
+        elseif sudahIntro then -- muncul lagi dengan cepat
+            introSelesai, jeda = true, 9
+            badanTombol.Visible = true
+            skala.Scale = 0.7
+            game:GetService("TweenService"):Create(skala, TweenInfo.new(0.18, Enum.EasingStyle.Back),
+                {Scale = 1}):Play()
+        elseif env.SMBolehIntro then -- animasi lengkap hanya pertama kali, setelah loading
+            sibuk = true
+            task.spawn(function()
+                local ok, x, y, w, h = pcall(letakkan)
+                if not (ok and x) then
+                    x, y, w, h = gui.AbsoluteSize.X / 2 - 60, 62, 119, 45
+                end
+                ikonSkala.Scale = (h - 3) / 56
+                intro(x, y, w, h)
+                sudahIntro, sibuk = true, false
+                env.SMAutoMuncul = true
+            end)
+        end
+    end
+    keadaan.Text = cfg.latih and "ON" or "OFF"
+    keadaan.TextColor3 = cfg.latih and rgb(130, 255, 120) or rgb(255, 120, 110)
+    dalam.Visible = introSelesai
+    if introSelesai then
+        local marah = suasana()
+        if cfg.latih and not marah then
+            langkah(dt)
+        elseif not cfg.latih then -- pohon tegak lagi saat OFF
+            tumbang, t, pukul, kena = nil, 0, 0, false
+            atas.Rotation, atas.Position, atas.GroupTransparency = 0, UDim2.fromOffset(0, 0), 0
+            kapak.Rotation, bayang.GroupTransparency = 0, 1
+            for _, f in ipairs(takik) do f.Visible = false end
+        end
+    end
+end)
+end)()
+
+-- ===== Popup chat: tetesan air dari bawah, memanjang di samping bintang =====
+;(function()
+    local TCS = game:GetService("TextChatService")
+    local Players = game:GetService("Players")
+    local induk = gethui and gethui() or game:GetService("CoreGui")
+    local lama = induk:FindFirstChild("SMutasiChat")
+    if lama then lama:Destroy() end
+    if env.PopupChatStop then env.PopupChatStop() env.PopupChatStop = nil end
+
+    local gui = Instance.new("ScreenGui")
+    gui.Name, gui.IgnoreGuiInset, gui.DisplayOrder, gui.ResetOnSpawn = "SMutasiChat", true, 1001, false
+    pcall(function() gui.ScreenInsets = Enum.ScreenInsets.None end)
+    gui.Parent = induk
+
+    local HITAM = Color3.fromRGB(18, 18, 21) -- warna bar atas Roblox
+    local POS_X, POS_Y, TINGGI, UJUNG_X = 0.166, 0.255, 0.1, 0.64
+
+    local function baru(kelas, parent, props)
+        local o = Instance.new(kelas)
+        for k, v in pairs(props) do o[k] = v end
+        o.Parent = parent
+        return o
+    end
+    local function bulat(o) baru("UICorner", o, {CornerRadius = UDim.new(0.5, 0)}) end
+
+    local bar = baru("Frame", gui, {BackgroundColor3 = HITAM, BackgroundTransparency = 0.08,
+        BorderSizePixel = 0, AnchorPoint = Vector2.new(0, 0.5), Visible = false, ClipsDescendants = true})
+    bulat(bar)
+    local teks = baru("TextLabel", bar, {BackgroundTransparency = 1, Position = UDim2.fromOffset(12, 0),
+        Size = UDim2.new(1, -22, 1, 0), Font = Enum.Font.BuilderSansBold, TextSize = 13,
+        TextColor3 = Color3.new(1, 1, 1), TextXAlignment = Enum.TextXAlignment.Left,
+        TextTruncate = Enum.TextTruncate.AtEnd, TextTransparency = 1, TextWrapped = true, Text = ""})
+    local tetes = baru("Frame", gui, {BackgroundColor3 = HITAM, BackgroundTransparency = 0.08,
+        BorderSizePixel = 0, AnchorPoint = Vector2.new(0.5, 0.5), Visible = false})
+    bulat(tetes)
+    local foto = baru("ImageLabel", tetes, {BackgroundTransparency = 1, AnchorPoint = Vector2.new(0.5, 0.5),
+        Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromScale(0.75, 0.75), ImageTransparency = 1})
+    bulat(foto)
+
+    local function geser(o, dur, goal, gaya, arah)
+        TS:Create(o, TweenInfo.new(dur, gaya or Enum.EasingStyle.Quad,
+            arah or Enum.EasingDirection.Out), goal):Play()
+    end
+
+    local nomor, tampil = 0, false
+    foto.AnchorPoint, foto.Position = Vector2.new(0.5, 0.5), UDim2.fromScale(0.5, 0.5)
+    local function animasiChat(muncul)
+        nomor = nomor + 1
+        local n = nomor
+        local function tunggu(t) task.wait(t) return n == nomor and aktif end
+        local v = gui.AbsoluteSize
+        local h = math.floor(v.Y * TINGGI)
+        local x, y = v.X * POS_X, v.Y * POS_Y
+        local bx = x + h / 2 + 4
+        local w = math.min(v.X * UJUNG_X - bx, env.SMLebar or math.huge)
+        local puncak = v.Y * 0.135 -- tepat di bawah bar chat Roblox
+        local tinggi = y + h / 2 - puncak
+        local ikon = UDim2.fromOffset(x, v.Y * 0.085)
+        local kecil = UDim2.fromOffset(h * 0.3, h * 0.3)
+        local kapsul = UDim2.fromOffset(x, puncak + tinggi / 2)
+        local ukuranKapsul = UDim2.fromOffset(h, tinggi)
+        local lingkar, posLingkar = UDim2.fromOffset(h, h), UDim2.fromOffset(x, y)
+        task.spawn(function()
+            if muncul then
+                bar.Visible = false
+                foto.ImageTransparency = 1
+                foto.Size = UDim2.fromOffset(h * 0.75, h * 0.75)
+                tetes.Position, tetes.Size, tetes.Visible = ikon, kecil, true
+                -- 1) tetesan memanjang turun dari ikon chat
+                geser(tetes, 0.65, {Position = kapsul, Size = ukuranKapsul}, Enum.EasingStyle.Sine,
+                    Enum.EasingDirection.InOut)
+                if not tunggu(0.68) then return end
+                -- 2) lepas dan membulat
+                geser(tetes, 0.45, {Position = posLingkar, Size = lingkar}, Enum.EasingStyle.Back)
+                if not tunggu(0.35) then return end
+                geser(foto, 0.3, {ImageTransparency = 0})
+                -- 3) bar keluar ke kanan
+                bar.Position = UDim2.fromOffset(x, y)
+                bar.Size, bar.Visible = UDim2.fromOffset(h * 0.6, h * 0.8), true
+                geser(bar, 0.6, {Position = UDim2.fromOffset(bx, y), Size = UDim2.fromOffset(w, h)},
+                    Enum.EasingStyle.Back)
+            else
+                geser(bar, 0.3, {Position = UDim2.fromOffset(x, y), Size = UDim2.fromOffset(h * 0.6, h * 0.8)})
+                if not tunggu(0.3) then return end
+                bar.Visible = false
+                geser(foto, 0.2, {ImageTransparency = 1})
+                geser(tetes, 0.25, {Position = kapsul, Size = ukuranKapsul}, Enum.EasingStyle.Sine)
+                if not tunggu(0.25) then return end
+                geser(tetes, 0.3, {Position = ikon, Size = kecil},
+                    Enum.EasingStyle.Sine, Enum.EasingDirection.In)
+                if not tunggu(0.3) then return end
+                tetes.Visible = false
+            end
+        end)
+    end
+
+    local daftar, terbuka, batas, jalan = {}, false, 0, false
+    local sudutBar = bar:FindFirstChildOfClass("UICorner")
+    teks.Visible = false
+
+    local function ukuranBar()
+        local v = gui.AbsoluteSize
+        local h = math.floor(v.Y * TINGGI)
+        local x, y = v.X * POS_X, v.Y * POS_Y
+        local bx = x + h / 2 + 4
+        local baris = math.floor(h * 0.72)
+        local tinggi = h + math.max(0, #daftar - 1) * baris
+        -- lebar mengikuti teks terpanjang
+        local lebar = 0
+        for _, l in ipairs(daftar) do
+            lebar = math.max(lebar, game:GetService("TextService")
+                :GetTextSize(l.Text, 12, Enum.Font.BuilderSansBold, Vector2.new(10000, 100)).X)
+        end
+        env.SMLebar = lebar + 34
+        return h, baris, UDim2.fromOffset(bx, y + (tinggi - h) / 2),
+            UDim2.fromOffset(math.min(v.X * UJUNG_X - bx, env.SMLebar), tinggi)
+    end
+
+    local function susun()
+        local h, baris = ukuranBar()
+        sudutBar.CornerRadius = UDim.new(0, math.floor(h / 2))
+        for i, l in ipairs(daftar) do
+            geser(l, 0.25, {Position = UDim2.fromOffset(12, (h - baris) / 2 + (i - 1) * baris)})
+            l.Size = UDim2.new(1, -20, 0, baris)
+        end
+    end
+
+    local function tambah(isi)
+        local h, baris = ukuranBar()
+        local l = teks:Clone()
+        l.Text, l.Visible, l.TextTransparency, l.TextWrapped = isi, true, 1, false
+        l.TextScaled, l.TextSize = true, 12
+        Instance.new("UITextSizeConstraint", l).MaxTextSize = 12
+        l.Position = UDim2.fromOffset(12, #daftar * baris + 10)
+        l.Parent = bar
+        table.insert(daftar, l)
+        ukuranBar() -- hitung lebar sebelum animasi muncul
+        if #daftar > 5 then table.remove(daftar, 1):Destroy() end
+        susun()
+        if terbuka then
+            local _, _, pos, ukur = ukuranBar()
+            geser(bar, 0.3, {Position = pos, Size = ukur}, Enum.EasingStyle.Back)
+            geser(l, 0.25, {TextTransparency = 0})
+        end
+    end
+
+    env.SMNotif = function() end -- notif lain tidak ditampilkan lagi
+    env.SMPopup = function(isi)
+        if not aktif then return end
+        tambah(tostring(isi))
+        batas = os.clock() + 7
+        if jalan then return end
+        jalan = true
+        task.spawn(function()
+            while aktif and splashGui do task.wait(0.3) end
+            foto.Image = "rbxthumb://type=AvatarHeadShot&id=" .. player.UserId .. "&w=60&h=60"
+            tampil, terbuka = true, false
+            animasiChat(true)
+            task.wait(1.9) -- tunggu animasi tetesan selesai
+            terbuka = true
+            susun()
+            local _, _, pos, ukur = ukuranBar()
+            geser(bar, 0.3, {Position = pos, Size = ukur})
+            for _, l in ipairs(daftar) do geser(l, 0.2, {TextTransparency = 0}) end
+            batas = os.clock() + 7
+            while aktif and #daftar > 0 and (env.SMZona or os.clock() < batas) do
+                -- di zona pertanian tidak ditutup; setelah keluar, tutup 3 detik kemudian
+                if env.SMZona then batas = os.clock() + 3 end
+                task.wait(0.2)
+            end
+            terbuka, tampil = false, false
+            local lama = daftar
+            daftar = {}
+            for _, l in ipairs(lama) do geser(l, 0.1, {TextTransparency = 1}) end
+            animasiChat(false)
+            task.wait(1)
+            for _, l in ipairs(lama) do l:Destroy() end
+            jalan = false
+            if #daftar > 0 then -- ada notif masuk saat sedang menutup
+                local sisa = daftar
+                daftar = {}
+                for _, l in ipairs(sisa) do
+                    local t = l.Text
+                    l:Destroy()
+                    env.SMPopup(t)
+                end
+            end
+        end)
+    end
+    function env.SMSet(isi)
+        local sama = #isi == #daftar
+        for i, t in ipairs(isi) do
+            if not (daftar[i] and daftar[i].Text == t) then sama = false end
+        end
+        if sama then return end
+        for _, l in ipairs(daftar) do l:Destroy() end
+        daftar = {}
+        for _, t in ipairs(isi) do env.SMPopup(t) end
+    end
+
+    -- ada yang mengambil: hapus semua notif, ganti satu baris
+    local ambilTerakhir = {}
+    function env.SMAmbil(nama, mutasi, buah)
+        local k = (nama .. "|" .. mutasi):lower()
+        if ambilTerakhir[k] and os.clock() - ambilTerakhir[k] < 30 then return end
+        ambilTerakhir[k] = os.clock()
+        env.SMTahanIngat = os.clock() + 5
+        for _, l in ipairs(daftar) do l:Destroy() end
+        daftar = {}
+        env.SMPopup(nama .. " SUDAH MENGAMBIL " .. mutasi .. " " .. buah)
+    end
+    task.spawn(function()
+        while aktif do task.wait(1) end
+        gui:Destroy()
+    end)
+end)()
+
+-- ===== Gaya Shop: padat, tulisan bergaris hitam =====
+;(function()
+    local function tegas(o)
+        if not (o:IsA("TextLabel") or o:IsA("TextButton") or o:IsA("TextBox")) or o.Text == "" then return end
+        local s = Instance.new("UIStroke")
+        s.Color, s.Thickness = Color3.new(0, 0, 0), 1.2
+        s.Parent = o
+    end
+    for _, o in ipairs(panel:GetDescendants()) do tegas(o) end
+    panel.DescendantAdded:Connect(function(o) task.defer(tegas, o) end)
+    local sapi = env.SMGambar(env.SMSapi, logo, 2, 3)
+    env.SMIkonLogo = sapi
+    Instance.new("UIScale", sapi).Scale = 0.75
+end)()
 
 -- ===== Popup verifikasi manusia ("Keamanan" / "Tekan & Tahan") =====
 local KATA_KUAT = {"mengonfirmasi bahwa kamu manusia", "kamu manusia", "bahwa kamu manusia",
@@ -2739,7 +5195,7 @@ local function perbaruiDash()
     if not root.Visible then return end
 
     -- warna bola ikut status
-    logo.BackgroundColor3 = statusOnline and UNGU or Color3.fromRGB(210, 60, 70)
+    logo.BackgroundColor3 = statusOnline and Color3.fromRGB(105, 195, 255) or Color3.fromRGB(210, 60, 70)
 
     if not wadah.Visible then return end
 
@@ -2829,16 +5285,16 @@ task.spawn(function()
 end)
 
 -- ===== Popup zona latihan + deteksi buah di kebun sendiri =====
-env.SMTahan, env.SMJalan, env.SMKebun = false, false, nil
+env.SMTahan, env.SMJalan, env.SMKebun, env.SMPeringatan = false, false, nil, nil
 ;(function()
     local RADIUS = 25 -- jari-jari zona latihan (stud)
 
     local lapis = buat("ScreenGui", {Name = "SMutasiZona", ResetOnSpawn = false, DisplayOrder = 1001},
         gethui and gethui() or game:GetService("CoreGui"))
-    local popup, nomor = nil, 0
+    local nomor = 0
 
     local function tutup()
-        if popup then popup:Destroy() popup = nil end
+        env.SMPeringatan = nil
         env.SMTahan = false
     end
 
@@ -2854,6 +5310,12 @@ env.SMTahan, env.SMJalan, env.SMKebun = false, false, nil
         toast(nyala and "💪 Auto training NYALA" or "🛑 Auto training MATI")
     end
 
+    function env.SMTekanLatih()
+        tutup()
+        nomor = nomor + 1
+        atur(not cfg.latih)
+    end
+
     local function tanya(judulZ, masuk)
         tutup()
         nomor = nomor + 1
@@ -2864,27 +5326,9 @@ env.SMTahan, env.SMJalan, env.SMKebun = false, false, nil
         local hum, hrp = badan()
         if hum and env.SMJalan then hum:MoveTo(hrp.Position) end
 
-        -- kecil di pojok kanan atas
-        popup = buat("Frame", {AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -8, 0, 56),
-            Size = UDim2.fromOffset(150, 66), BackgroundColor3 = GELAP, BackgroundTransparency = 0.15}, lapis)
-        garis(popup, PUTIH, 1, 0.6)
-        buat("TextLabel", {Position = UDim2.fromOffset(6, 4), Size = UDim2.new(1, -12, 0, 28),
-            BackgroundTransparency = 1, TextWrapped = true, TextColor3 = PUTIH,
-            Font = Enum.Font.GothamBold, TextSize = 10,
-            Text = judulZ .. "\nAuto training: " .. (cfg.latih and "ON" or "OFF")}, popup)
-
-        -- satu tombol saja, sesuai keadaan sekarang
-        local nyala = not cfg.latih
-        local b = buat("TextButton", {Position = UDim2.fromOffset(8, 36), Size = UDim2.new(1, -16, 0, 24),
-            Text = nyala and "NYALAKAN" or "MATIKAN", Font = Enum.Font.GothamBlack, TextSize = 11,
-            TextColor3 = PUTIH,
-            BackgroundColor3 = nyala and Color3.fromRGB(40, 170, 80) or Color3.fromRGB(215, 55, 60)}, popup)
-        b.Activated:Connect(function()
-            tutup()
-            atur(nyala)
-        end)
-
-        -- tidak dipilih 10 detik: popup ditutup, pengaturan tetap
+        -- peringatan tampil di tombol Auto Training (tanpa popup)
+        env.SMPeringatan = judulZ
+        -- beri 10 detik untuk mengetuk tombol sebelum karakter berjalan lagi
         task.delay(10, function()
             if n == nomor then tutup() end
         end)
@@ -2902,11 +5346,11 @@ env.SMTahan, env.SMJalan, env.SMKebun = false, false, nil
                     diDalam = d <= RADIUS
                 elseif diDalam and d > RADIUS + 5 then
                     diDalam = false
-                    tanya("🚪 KELUAR zona latihan")
+                    tanya("Keluar Zona!")
                 elseif not diDalam and d <= RADIUS then
                     diDalam = true
                     -- kalau bot sendiri yang berjalan masuk, tidak perlu bertanya
-                    if not env.SMJalan then tanya("📍 MASUK zona latihan", true) end
+                    if not env.SMJalan then tanya("Masuk Zona!", true) end
                 end
             else
                 diDalam = nil -- mati / posisi belum diketahui
@@ -3048,6 +5492,7 @@ env.SMTahan, env.SMJalan, env.SMKebun = false, false, nil
             local ok, err = pcall(function()
                 if os.clock() >= cariLagi then
                     akar = cariKebun()
+                    env.SMAkar = akar
                     cariLagi = os.clock() + (next(akar) and 45 or 15)
                 end
                 if not next(akar) then env.SMKebun = "Kebun belum ditemukan" return end
@@ -3118,10 +5563,103 @@ env.SMTahan, env.SMJalan, env.SMKebun = false, false, nil
     end)
 
     -- ----- Tombol diagnosa: simpan struktur teks mutasi di dunia ke file -----
-    local diag = buat("TextButton", {Position = UDim2.fromOffset(0, 220), Size = UDim2.fromOffset(270, 32),
-        Text = "🔍 Diagnosa kebun", Font = Enum.Font.GothamBold, TextSize = 12, TextColor3 = PUTIH,
+    local diag = buat("TextButton", {Position = UDim2.fromOffset(0, 220), Size = UDim2.fromOffset(86, 32),
+        Text = "🔍 Diagnosa", Font = Enum.Font.GothamBold, TextSize = 12, TextColor3 = PUTIH,
         BackgroundColor3 = UNGU}, halSetelan)
     animasi(diag)
+    -- ----- Server hop & server sepi -----
+    local sedangPindah = false
+    local function pindah(sepi)
+        if sedangPindah then return end
+        sedangPindah = true
+        toast(sepi and "🏠 Mencari server sepi..." or "🔀 Mencari server lain...")
+        task.spawn(function()
+            local ok, err = pcall(function()
+                local Http = game:GetService("HttpService")
+                local calon, kursor = {}, ""
+                for _ = 1, 3 do
+                    local data = Http:JSONDecode(game:HttpGet("https://games.roblox.com/v1/games/" .. game.PlaceId
+                        .. "/servers/Public?sortOrder=Asc&limit=100" .. kursor))
+                    for _, sv in ipairs(data.data or {}) do
+                        local n = sv.playing or 0
+                        if sv.id ~= game.JobId and n >= 1 and n < sv.maxPlayers and (not sepi or n <= 3) then
+                            table.insert(calon, sv)
+                        end
+                    end
+                    if #calon > 0 or type(data.nextPageCursor) ~= "string" then break end
+                    kursor = "&cursor=" .. data.nextPageCursor
+                    task.wait(1)
+                end
+                if #calon == 0 then
+                    toast(sepi and "Tidak ada server 1-3 pemain, coba lagi nanti" or "Server lain tidak ditemukan")
+                    return
+                end
+                local sv = calon[math.random(1, #calon)]
+                toast("Pindah ke server berisi " .. sv.playing .. " pemain...")
+                env.SMutasiRejoin = true
+                simpan()
+                task.wait(1)
+                game:GetService("TeleportService"):TeleportToPlaceInstance(game.PlaceId, sv.id, player)
+                task.wait(20) -- masih di sini berarti gagal
+                env.SMutasiRejoin = nil
+                toast("Gagal pindah, coba lagi")
+            end)
+            if not ok then
+                env.SMutasiRejoin = nil
+                warn("SMutasi server:", err)
+                toast("Gagal ambil daftar server")
+            end
+            sedangPindah = false
+        end)
+    end
+    for i, d in ipairs({{"🔀 Server Hop", false}, {"🏠 Server Sepi", true}}) do
+        local t = buat("TextButton", {Position = UDim2.fromOffset(i * 92, 220), Size = UDim2.fromOffset(86, 32),
+            Text = d[1], Font = Enum.Font.GothamBold, TextSize = 11, TextColor3 = PUTIH,
+            BackgroundColor3 = UNGU}, halSetelan)
+        animasi(t)
+        t.Activated:Connect(function() pindah(d[2]) end)
+    end
+
+    -- ----- Deteksi sesama pengguna skrip -----
+    -- tanda: animasi nyaris tak terlihat dengan kecepatan khusus, yang ikut tampil di HP pemain lain
+    local ID_TANDA, LAJU_TANDA = "rbxassetid://507770453", 0.013
+    task.spawn(function()
+        local track, karakter
+        local sudah = {}
+        local function animator(ch)
+            local h = ch and ch:FindFirstChildOfClass("Humanoid")
+            return h and h:FindFirstChildOfClass("Animator")
+        end
+        while aktif do
+            pcall(function()
+                local a = animator(player.Character)
+                if a and (karakter ~= player.Character or not track.IsPlaying) then
+                    local anim = Instance.new("Animation")
+                    anim.AnimationId = ID_TANDA
+                    track = a:LoadAnimation(anim)
+                    track.Priority, track.Looped = Enum.AnimationPriority.Core, true
+                    track:Play(0.1, 0.001, LAJU_TANDA)
+                    karakter = player.Character
+                end
+                for _, lain in ipairs(game:GetService("Players"):GetPlayers()) do
+                    local la = lain ~= player and not sudah[lain.UserId] and animator(lain.Character)
+                    if la then
+                        for _, t in ipairs(la:GetPlayingAnimationTracks()) do
+                            if t.Animation and t.Animation.AnimationId == ID_TANDA
+                                and math.abs(t.Speed - LAJU_TANDA) < 0.002 then
+                                sudah[lain.UserId] = true
+                                toast("🐮 " .. lain.DisplayName .. " juga pakai S Mutasi!")
+                                break
+                            end
+                        end
+                    end
+                end
+            end)
+            task.wait(4)
+        end
+        if track then pcall(function() track:Stop() end) end
+    end)
+
     diag.Activated:Connect(function()
         local baris = {"Akun: " .. player.Name}
         for _, o in ipairs(workspace:GetDescendants()) do
@@ -3217,3 +5755,5 @@ env.SMutasiStop = function()
     if splashGui then pcall(function() splashGui:Destroy() end) end
     gui:Destroy()
 end
+
+end)()
