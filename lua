@@ -1320,6 +1320,51 @@ pilihTab(2, true)
     end)
 end)()
 
+-- ===== Kartu gelap berlogo saat menu dibuka / ditutup =====
+function env.SMKartu(buka)
+    if env.SMKartuAktif then env.SMKartuAktif:Destroy() end
+    local k = Instance.new("CanvasGroup")
+    env.SMKartuAktif = k
+    k.BorderSizePixel, k.BackgroundColor3, k.ZIndex = 0, Color3.fromRGB(16, 16, 19), 20
+    k.Size, k.GroupTransparency = UDim2.fromScale(1, 1), 1
+    k.Position = UDim2.fromScale(buka and 0.6 or 0, 0)
+    Instance.new("UICorner", k).CornerRadius = UDim.new(0, 20)
+    -- sorot cahaya bulat di tengah
+    for i = 1, 12 do
+        local c = Instance.new("Frame")
+        c.BorderSizePixel, c.AnchorPoint, c.Position = 0, Vector2.new(0.5, 0.5), UDim2.fromScale(0.5, 0.5)
+        c.BackgroundColor3, c.BackgroundTransparency = Color3.new(1, 1, 1), 0.975
+        c.Size = UDim2.fromOffset(40 + i * 30, 40 + i * 30)
+        Instance.new("UICorner", c).CornerRadius = UDim.new(0.5, 0)
+        c.Parent = k
+        tween(c, 0.6, {Size = UDim2.fromOffset(70 + i * 34, 70 + i * 34)}, Enum.EasingStyle.Sine)
+    end
+    local t = Instance.new("TextLabel")
+    t.BackgroundTransparency, t.AnchorPoint = 1, Vector2.new(0.5, 0.5)
+    t.Position, t.Size = UDim2.fromScale(0.5, 0.5), UDim2.new(1, -20, 0, 50)
+    t.Font, t.TextSize, t.Text = Enum.Font.Antique, 34, "S Mutasi"
+    t.TextColor3, t.ZIndex = Color3.fromRGB(215, 215, 222), 3
+    t.Parent = k
+    k.Parent = wadah
+    if buka then
+        -- meluncur masuk, diam sebentar, lalu memudar ke menu
+        tween(k, 0.28, {Position = UDim2.fromScale(0, 0), GroupTransparency = 0}, Enum.EasingStyle.Quint)
+        task.delay(0.65, function()
+            if k.Parent then tween(k, 0.35, {GroupTransparency = 1}, Enum.EasingStyle.Sine) end
+        end)
+        task.delay(1.05, function() k:Destroy() end)
+    else
+        -- isi menu memudar jadi kartu, lalu meluncur ke kanan
+        tween(k, 0.18, {GroupTransparency = 0}, Enum.EasingStyle.Sine)
+        task.delay(0.32, function()
+            if k.Parent then
+                tween(k, 0.3, {Position = UDim2.fromScale(0.35, 0)}, Enum.EasingStyle.Quad, Enum.EasingDirection.In)
+            end
+        end)
+        task.delay(0.75, function() k:Destroy() end)
+    end
+end
+
 local versi = 0
 local function bukaPanel(buka)
     versi = versi + 1
@@ -1352,6 +1397,7 @@ local function bukaPanel(buka)
         wadah.Visible = cfg.buka and root.Visible
         lapis:Destroy()
     end
+    env.SMKartu(buka)
     if buka then
         badgeN = 0
         badge.Visible = false
@@ -1363,10 +1409,12 @@ local function bukaPanel(buka)
         tween(skPanel, 0.5, {Scale = skalaDasar}, Enum.EasingStyle.Back)
         task.delay(0.52, selesai)
     else
-        tween(lapis, 0.32, {Position = arahLogo}, Enum.EasingStyle.Quart, Enum.EasingDirection.InOut)
-        tween(lapis, 0.3, {GroupTransparency = 1}, Enum.EasingStyle.Sine, Enum.EasingDirection.In)
-        tween(skPanel, 0.32, {Scale = skalaDasar * 0.65}, Enum.EasingStyle.Back, Enum.EasingDirection.In)
-        task.delay(0.33, selesai)
+        task.delay(0.32, function()
+            if v ~= versi then return end
+            tween(lapis, 0.3, {Position = UDim2.new(0.5, 120, 0.5, 0)}, Enum.EasingStyle.Quad, Enum.EasingDirection.In)
+            tween(lapis, 0.3, {GroupTransparency = 1}, Enum.EasingStyle.Sine, Enum.EasingDirection.In)
+            task.delay(0.31, selesai)
+        end)
     end
 end
 
@@ -3094,6 +3142,63 @@ do
         teksSiap = true
     end)
 
+    -- ===== Efek dreamy setelah bulatan putih =====
+    function env.SMDreamy()
+        local L = game:GetService("Lighting")
+        local function efek(kelas, props)
+            local e = Instance.new(kelas)
+            e.Name = "SMDreamy"
+            for k, v in pairs(props) do e[k] = v end
+            e.Parent = L
+            game:GetService("Debris"):AddItem(e, 4.5)
+            return e
+        end
+        local blur = efek("BlurEffect", {Size = 22})
+        local bloom = efek("BloomEffect", {Intensity = 1.1, Size = 40, Threshold = 0.8})
+        local warna = efek("ColorCorrectionEffect", {Brightness = 0.12, Saturation = 0.15,
+            TintColor = Color3.fromRGB(255, 222, 245)})
+        local S = Enum.EasingStyle.Sine
+        tween(blur, 3, {Size = 0}, S, Enum.EasingDirection.InOut)
+        tween(bloom, 3.5, {Intensity = 0, Threshold = 2}, S, Enum.EasingDirection.InOut)
+        tween(warna, 3.5, {Brightness = 0, Saturation = 0, TintColor = Color3.new(1, 1, 1)}, S)
+
+        local sg = Instance.new("ScreenGui")
+        sg.Name, sg.IgnoreGuiInset, sg.DisplayOrder, sg.ResetOnSpawn = "SMutasiDreamy", true, 1999, false
+        pcall(function() sg.ScreenInsets = Enum.ScreenInsets.None end)
+        sg.Parent = gethui and gethui() or game:GetService("CoreGui")
+        -- kabut pastel
+        local kabut = Instance.new("Frame")
+        kabut.BorderSizePixel, kabut.Size = 0, UDim2.fromScale(1, 1)
+        kabut.BackgroundColor3, kabut.BackgroundTransparency = Color3.new(1, 1, 1), 0.45
+        kabut.Parent = sg
+        local g = Instance.new("UIGradient")
+        g.Rotation = 35
+        g.Color = ColorSequence.new({ColorSequenceKeypoint.new(0, Color3.fromRGB(255, 190, 230)),
+            ColorSequenceKeypoint.new(0.5, Color3.fromRGB(205, 190, 255)),
+            ColorSequenceKeypoint.new(1, Color3.fromRGB(175, 225, 255))})
+        g.Parent = kabut
+        tween(g, 3, {Rotation = 110}, S)
+        tween(kabut, 2.8, {BackgroundTransparency = 1}, S, Enum.EasingDirection.InOut)
+        -- gelembung cahaya melayang naik
+        for i = 1, 34 do
+            local n, x, y = math.random(8, 46), math.random(), 0.2 + math.random() * 0.9
+            local o = Instance.new("Frame")
+            o.BorderSizePixel, o.AnchorPoint = 0, Vector2.new(0.5, 0.5)
+            o.Position, o.Size = UDim2.fromScale(x, y), UDim2.fromOffset(n, n)
+            o.BackgroundColor3 = Color3.fromHSV(0.55 + math.random() * 0.4, 0.22, 1)
+            o.BackgroundTransparency = 1
+            Instance.new("UICorner", o).CornerRadius = UDim.new(0.5, 0)
+            o.Parent = sg
+            local dur = 2 + math.random()
+            tween(o, dur, {Position = UDim2.fromScale(x + (math.random() - 0.5) * 0.12, y - 0.2 - math.random() * 0.2)}, S)
+            tween(o, 0.5, {BackgroundTransparency = 0.5 + math.random() * 0.3}, S)
+            task.delay(dur * 0.5, function()
+                if o.Parent then tween(o, dur * 0.5, {BackgroundTransparency = 1}, S) end
+            end)
+        end
+        task.delay(3.6, function() sg:Destroy() end)
+    end
+
     local sibuk = false
     env.SMRespawn = function()
         if sibuk then return end
@@ -3184,7 +3289,7 @@ do
             local muncul, sedot, waktu, maju = 0, 0, 0, 0
             putar = RunService.RenderStepped:Connect(function(dt)
                 waktu = waktu + dt
-                local tarik = 1 + sedot * sedot * 7
+                local tarik = 2.6 + sedot * sedot * 12
                 maju = maju + dt * tarik
                 local e = muncul * muncul * (3 - 2 * muncul)
                 -- portal membuka, berdenyut, lalu menelan layar
@@ -3222,9 +3327,9 @@ do
             end
 
             -- 1) transparan, gelap tipis
-            jalan(0.55, function(p) muncul = p * 0.6; gelap.BackgroundTransparency = 1 - p * 0.4 end)
+            jalan(0.25, function(p) muncul = p * 0.6; gelap.BackgroundTransparency = 1 - p * 0.4 end)
             -- 2) gelap pekat
-            jalan(0.5, function(p) muncul = 0.6 + p * 0.4; gelap.BackgroundTransparency = 0.6 * (1 - p) end)
+            jalan(0.22, function(p) muncul = 0.6 + p * 0.4; gelap.BackgroundTransparency = 0.6 * (1 - p) end)
             -- 3) respawn dimulai selagi layar gelap, bintang tersedot ke tengah
             local lama = player.Character
             local hum = lama and lama:FindFirstChildOfClass("Humanoid")
@@ -3233,7 +3338,7 @@ do
                 lama:BreakJoints()
             end
             env.SMSuara.main("sedot")
-            jalan(0.8, function(p) sedot = p end)
+            jalan(0.35, function(p) sedot = p end)
 
             -- tunggu karakter baru (masih gelap, belum putih)
             if hum then
@@ -3287,7 +3392,9 @@ do
             cahaya.Size, cahaya.BackgroundTransparency = UDim2.fromOffset(penuh, penuh), 0
             env.SMSuara.main("selesai")
             task.wait(0.12)
-            jalan(0.45, function(p) cahaya.BackgroundTransparency = halus2(p) end)
+            local okD, errD = pcall(env.SMDreamy)
+            if not okD then warn("SMutasi dreamy:", errD) end
+            jalan(0.9, function(p) cahaya.BackgroundTransparency = halus2(p) end)
         end)
         if not ok then warn("SMutasi respawn:", err) end
         if putar then putar:Disconnect() end
