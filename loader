@@ -1,8 +1,8 @@
 -- S Mutasi: loader 2 mode
 local BASIS = "https://raw.githubusercontent.com/sapisd/sc/main/"
 local MODE = {
-    {nama = "Utama", info = "Tampilan penuh", file = "utama.lua"},
-    {nama = "Ringan", info = "Tombol polos", file = "sc2/ringan.lua"},
+    {nama = "Utama", info = "Tampilan penuh", file = "lua"},
+    {nama = "Ringan", info = "Tombol polos", file = "lua2"},
 }
 local TS = game:GetService("TweenService")
 local induk = gethui and gethui() or game:GetService("CoreGui")
