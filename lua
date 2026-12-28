@@ -1320,100 +1320,119 @@ pilihTab(2, true)
     end)
 end)()
 
--- ===== Kartu gelap berlogo saat menu dibuka / ditutup =====
-function env.SMKartu(buka)
-    if env.SMKartuAktif then env.SMKartuAktif:Destroy() end
-    local k = Instance.new("CanvasGroup")
-    env.SMKartuAktif = k
-    k.BorderSizePixel, k.BackgroundColor3, k.ZIndex = 0, Color3.fromRGB(16, 16, 19), 20
-    k.Size, k.GroupTransparency = UDim2.fromScale(1, 1), 1
-    k.Position = UDim2.fromScale(buka and 0.6 or 0, 0)
-    Instance.new("UICorner", k).CornerRadius = UDim.new(0, 20)
-    -- sorot cahaya bulat di tengah
-    for i = 1, 12 do
-        local c = Instance.new("Frame")
-        c.BorderSizePixel, c.AnchorPoint, c.Position = 0, Vector2.new(0.5, 0.5), UDim2.fromScale(0.5, 0.5)
-        c.BackgroundColor3, c.BackgroundTransparency = Color3.new(1, 1, 1), 0.975
-        c.Size = UDim2.fromOffset(40 + i * 30, 40 + i * 30)
-        Instance.new("UICorner", c).CornerRadius = UDim.new(0.5, 0)
-        c.Parent = k
-        tween(c, 0.6, {Size = UDim2.fromOffset(70 + i * 34, 70 + i * 34)}, Enum.EasingStyle.Sine)
-    end
-    local t = Instance.new("TextLabel")
-    t.BackgroundTransparency, t.AnchorPoint = 1, Vector2.new(0.5, 0.5)
-    t.Position, t.Size = UDim2.fromScale(0.5, 0.5), UDim2.new(1, -20, 0, 50)
-    t.Font, t.TextSize, t.Text = Enum.Font.Antique, 34, "S Mutasi"
-    t.TextColor3, t.ZIndex = Color3.fromRGB(215, 215, 222), 3
-    t.Parent = k
-    k.Parent = wadah
-    if buka then
-        -- meluncur masuk, diam sebentar, lalu memudar ke menu
-        tween(k, 0.28, {Position = UDim2.fromScale(0, 0), GroupTransparency = 0}, Enum.EasingStyle.Quint)
-        task.delay(0.65, function()
-            if k.Parent then tween(k, 0.35, {GroupTransparency = 1}, Enum.EasingStyle.Sine) end
-        end)
-        task.delay(1.05, function() k:Destroy() end)
-    else
-        -- isi menu memudar jadi kartu, lalu meluncur ke kanan
-        tween(k, 0.18, {GroupTransparency = 0}, Enum.EasingStyle.Sine)
-        task.delay(0.32, function()
-            if k.Parent then
-                tween(k, 0.3, {Position = UDim2.fromScale(0.35, 0)}, Enum.EasingStyle.Quad, Enum.EasingDirection.In)
-            end
-        end)
-        task.delay(0.75, function() k:Destroy() end)
-    end
-end
-
+-- ===== Buka / tutup menu: bertahap seperti tombol Auto Training =====
 local versi = 0
 local function bukaPanel(buka)
+    -- delay anti-spam: ketukan diabaikan sampai animasi selesai
+    if os.clock() < (env.SMKunci or 0) then return end
+    env.SMKunci = os.clock() + (buka and 2.2 or 1.6)
     versi = versi + 1
     local v = versi
     cfg.buka = buka
     simpan()
-    local tengah = UDim2.fromScale(0.5, 0.5)
-    -- titik awal / akhir: sepertiga jalan ke arah logo, supaya geraknya mengalir
-    local p = logo.AbsolutePosition + logo.AbsoluteSize / 2 - gui.AbsolutePosition - gui.AbsoluteSize / 2
-    local arahLogo = UDim2.new(0.5, p.X * 0.35, 0.5, p.Y * 0.35)
-    -- menu dipinjamkan ke CanvasGroup selama animasi supaya bisa memudar utuh
-    local lapis = gui:FindFirstChild("SMLapisAnim")
-    local awal = 1
-    if lapis then
-        awal = lapis.GroupTransparency
-    else
-        lapis = Instance.new("CanvasGroup")
-        lapis.Name, lapis.BackgroundTransparency = "SMLapisAnim", 1
-        lapis.AnchorPoint = Vector2.new(0.5, 0.5)
-        lapis.Size = UDim2.fromOffset((env.SMW + 30) * skalaDasar, (env.SMH + 30) * skalaDasar)
-        lapis.Position = buka and arahLogo or tengah
-        awal = buka and 1 or 0
-        lapis.Parent = gui
+    if env.SMBereskan then env.SMBereskan() end -- hentikan animasi sebelumnya
+
+    local Q, K, B = Enum.EasingStyle.Quad, Enum.EasingStyle.Back, Enum.EasingStyle.Bounce
+    local MASUK = Enum.EasingDirection.In
+    local W, H = env.SMW * skalaDasar, env.SMH * skalaDasar
+    local BULAT = 90 * skalaDasar
+
+    -- isi menu yang dimunculkan satu per satu (latar penuh dan salju tidak ikut)
+    local isi = {}
+    for _, o in ipairs(panel:GetChildren()) do
+        if o:IsA("GuiObject") and o.Visible and o.Size ~= UDim2.fromScale(1, 1) then
+            table.insert(isi, {o = o, pos = o.Position})
+        end
     end
-    lapis.GroupTransparency = awal
-    wadah.Parent, wadah.Position = lapis, tengah
-    local function selesai()
-        if v ~= versi then return end
-        wadah.Parent = gui
-        wadah.Visible = cfg.buka and root.Visible
-        lapis:Destroy()
+    table.sort(isi, function(a, b) return a.pos.Y.Offset < b.pos.Y.Offset end)
+
+    -- kulit animasi: lingkaran hitam, latar biru, sapi
+    local kulit = buat("Frame", {AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5),
+        Size = UDim2.fromOffset(0, 0), BackgroundColor3 = Color3.new(0, 0, 0), ZIndex = 30}, gui)
+    local sudutK = kulit:FindFirstChildOfClass("UICorner")
+    garis(kulit, Color3.new(0, 0, 0), 5)
+    local latar = buat("Frame", {Position = UDim2.fromOffset(4, 4), Size = UDim2.new(1, -8, 0, 0),
+        BackgroundColor3 = PUTIH, Visible = false, ZIndex = 31}, kulit)
+    sudut(latar, 16)
+    local g = Instance.new("UIGradient")
+    g.Color, g.Rotation, g.Parent = gradPanel.Color, 90, latar
+    local penuh = UDim2.new(1, -8, 1, -8)
+    -- logo sapi menempel di latar, jadi geraknya selalu bareng
+    latar.ClipsDescendants = true
+    local sapi = env.SMGambar(env.SMSapi, latar, 4 * skalaDasar, 33)
+    sapi.Position = UDim2.new(0.5, 0, 1, -(H / 2 - 4))
+
+    env.SMBereskan = function()
+        env.SMBereskan = nil
+        kulit:Destroy()
+        for _, k in ipairs(isi) do
+            k.o.Position, k.o.Visible = k.pos, true
+        end
     end
-    env.SMKartu(buka)
+
+    -- tunggu; false kalau tombol sudah ditekan lagi
+    local function jeda(t)
+        task.wait(t)
+        return v == versi and aktif
+    end
+
     if buka then
         badgeN = 0
         badge.Visible = false
-        wadah.Visible = true
-        skPanel.Scale = skalaDasar * 0.65
-        garisBingkai.Transparency = 0
-        tween(lapis, 0.2, {GroupTransparency = 0}, Enum.EasingStyle.Sine)
-        tween(lapis, 0.5, {Position = tengah}, Enum.EasingStyle.Quint)
-        tween(skPanel, 0.5, {Scale = skalaDasar}, Enum.EasingStyle.Back)
-        task.delay(0.52, selesai)
+        wadah.Visible = false
+        wadah.Position, skPanel.Scale = UDim2.fromScale(0.5, 0.5), skalaDasar
+        for _, k in ipairs(isi) do k.o.Visible = false end
+        task.spawn(function()
+            -- 1) lingkaran hitam muncul
+            sudutK.CornerRadius = UDim.new(0.5, 0)
+            tween(kulit, 0.3, {Size = UDim2.fromOffset(BULAT, BULAT)}, K)
+            if not jeda(0.36) then return end
+            -- 2) melebar jadi kotak menu
+            tween(kulit, 0.3, {Size = UDim2.fromOffset(W, H)})
+            tween(sudutK, 0.3, {CornerRadius = UDim.new(0, 20 * skalaDasar)})
+            if not jeda(0.32) then return end
+            -- 3) latar dan logo turun bareng dari atas lalu memantul
+            latar.Visible = true
+            tween(latar, 0.55, {Size = penuh}, B)
+            if not jeda(0.58) then return end
+            -- 4) isi menu naik satu per satu
+            kulit:Destroy()
+            wadah.Position, skPanel.Scale = UDim2.fromScale(0.5, 0.5), skalaDasar
+            wadah.Visible = root.Visible
+            for _, k in ipairs(isi) do
+                k.o.Position = k.pos + UDim2.fromOffset(0, 40)
+                k.o.Visible = true
+                tween(k.o, 0.3, {Position = k.pos}, K)
+                if not jeda(0.05) then return end
+            end
+            if not jeda(0.3) then return end
+            env.SMBereskan = nil
+        end)
     else
-        task.delay(0.32, function()
-            if v ~= versi then return end
-            tween(lapis, 0.3, {Position = UDim2.new(0.5, 120, 0.5, 0)}, Enum.EasingStyle.Quad, Enum.EasingDirection.In)
-            tween(lapis, 0.3, {GroupTransparency = 1}, Enum.EasingStyle.Sine, Enum.EasingDirection.In)
-            task.delay(0.31, selesai)
+        -- tutup: kebalikan dari buka. Menu tetap utuh sampai tertutup latar, jadi tidak pernah kosong
+        local tepi = kulit:FindFirstChildOfClass("UIStroke")
+        kulit.Size = UDim2.fromOffset(W, H)
+        sudutK.CornerRadius = UDim.new(0, 20 * skalaDasar)
+        kulit.BackgroundTransparency, tepi.Transparency = 1, 1
+        sapi.Position = UDim2.new(0.5, 0, 1, -(H / 2 - 4))
+        latar.Visible = true
+        task.spawn(function()
+            -- 1) latar + logo turun menutupi isi menu
+            tween(latar, 0.3, {Size = penuh})
+            if not jeda(0.38) then return end
+            -- 2) menu asli disembunyikan di balik latar, lalu latar naik lagi
+            kulit.BackgroundTransparency, tepi.Transparency = 0, 0
+            wadah.Visible = false
+            tween(latar, 0.25, {Size = UDim2.new(1, -8, 0, 0)}, Q, MASUK)
+            if not jeda(0.26) then return end
+            latar.Visible = false
+            -- 3) kotak jadi lingkaran lalu hilang
+            tween(kulit, 0.22, {Size = UDim2.fromOffset(BULAT, BULAT)})
+            tween(sudutK, 0.22, {CornerRadius = UDim.new(0.5, 0)})
+            if not jeda(0.24) then return end
+            tween(kulit, 0.2, {Size = UDim2.fromOffset(0, 0)}, K, MASUK)
+            if not jeda(0.22) then return end
+            env.SMBereskan()
         end)
     end
 end
@@ -3203,6 +3222,10 @@ do
     env.SMRespawn = function()
         if sibuk then return end
         sibuk = true
+        if cfg.buka then -- tutup menu dulu (lewati delay anti-spam)
+            env.SMKunci = 0
+            bukaPanel(false)
+        end
         env.SMSuara.main("mulai")
         env.SMSuara.putarRespawn()
 
