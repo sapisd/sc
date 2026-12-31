@@ -140,7 +140,7 @@ local PELANGI = ColorSequence.new({
     ColorSequenceKeypoint.new(1, Color3.fromRGB(255, 80, 120)),
 })
 
-env.SMW, env.SMH = 290, 446 -- lebar & tinggi menu (field env, bukan local: batas 200)
+env.SMW, env.SMH = 390, 446 -- lebar & tinggi menu (field env, bukan local: batas 200)
 local ORB = 56
 local vp = workspace.CurrentCamera and workspace.CurrentCamera.ViewportSize or Vector2.new(800, 600)
 local inset = GuiService:GetGuiInset()
@@ -912,14 +912,14 @@ local bingkai = buat("Frame", {Size = UDim2.fromScale(1, 1), BackgroundColor3 = 
 sudut(bingkai, 20)
 local gradBingkai = Instance.new("UIGradient")
 gradBingkai.Color = PELANGI
-bingkai.BackgroundColor3 = Color3.fromRGB(30, 90, 195)
+bingkai.BackgroundColor3 = Color3.fromRGB(179, 55, 62)
 local garisBingkai = garis(bingkai, Color3.new(0, 0, 0), 5)
 garisBingkai.LineJoinMode = Enum.LineJoinMode.Round
 
 local panel = buat("Frame", {Position = UDim2.fromOffset(4, 4), Size = UDim2.new(1, -8, 1, -8),
     BackgroundColor3 = PUTIH}, wadah)
 sudut(panel, 16)
-local gradPanel = gradasi(panel, Color3.fromRGB(105, 195, 255), Color3.fromRGB(60, 150, 235), 90)
+local gradPanel = gradasi(panel, Color3.fromRGB(235, 121, 128), Color3.fromRGB(216, 84, 92), 90)
 
 -- Bintang-bintang melayang di belakang isi
 local partikel = buat("Frame", {Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1,
@@ -928,8 +928,8 @@ local partikel = buat("Frame", {Size = UDim2.fromScale(1, 1), BackgroundTranspar
 -- Latar biru bergradasi pixel
 ;(function()
     local KOL, BAR = 20, 30
-    local warna = {Color3.fromRGB(135, 210, 255), Color3.fromRGB(105, 188, 250), Color3.fromRGB(80, 163, 242),
-        Color3.fromRGB(60, 138, 230), Color3.fromRGB(44, 114, 214), Color3.fromRGB(30, 90, 195)}
+    local warna = {Color3.fromRGB(235, 144, 150), Color3.fromRGB(230, 121, 127), Color3.fromRGB(223, 100, 108),
+        Color3.fromRGB(212, 83, 91), Color3.fromRGB(197, 69, 76), Color3.fromRGB(179, 55, 62)}
     local latar = Instance.new("Frame")
     latar.BackgroundTransparency, latar.Size, latar.ZIndex = 1, UDim2.fromScale(1, 1), -1
     for y = 0, BAR - 1 do
@@ -951,19 +951,19 @@ local partikel = buat("Frame", {Size = UDim2.fromScale(1, 1), BackgroundTranspar
             end
         end
     end
-    latar.Parent = panel
+    latar:Destroy() -- latar halus, tanpa kotak pixel
 end)()
-if GALAKSI_PANEL then
+if false then
     local okG, errG = pcall(galaksi, partikel, {diameter = 300, pusat = UDim2.fromScale(0.5, 0.56),
         ringan = true, lengan = 3, titik = 12, cerah = 0.42})
     if not okG then warn("SMutasi galaksi panel:", errG) end
 end
 local SIMBOL = {"■", "▪"}
-env.SMSalju(partikel, 30, 1)
+
 
 -- Header (menu terkunci di tengah)
-local header = buat("Frame", {Size = UDim2.new(1, 0, 0, 52), BackgroundColor3 = PUTIH, Active = true}, panel)
-gradasi(header, Color3.fromRGB(45, 125, 225), Color3.fromRGB(28, 90, 185), 0)
+local header = buat("Frame", {Position = UDim2.fromOffset(96, 0), Size = UDim2.new(1, -96, 0, 52), BackgroundColor3 = PUTIH, Active = true}, panel)
+gradasi(header, Color3.fromRGB(207, 71, 79), Color3.fromRGB(170, 52, 59), 0)
 sudut(header, 16)
 
 local judul = buat("TextLabel", {Position = UDim2.fromOffset(12, 4), Size = UDim2.new(1, -86, 0, 28),
@@ -986,8 +986,8 @@ garis(kecilkan, PUTIH, 1.5, 0.5)
 animasi(kecilkan)
 
 -- Footer status
-local status = buat("TextLabel", {Position = UDim2.fromOffset(12, 356), Size = UDim2.new(1, -138, 0, 22),
-    BackgroundTransparency = 1, Text = "Siap", TextColor3 = Color3.fromRGB(210, 205, 240),
+local status = buat("TextLabel", {Position = UDim2.fromOffset(106, 320), Size = UDim2.new(1, -116, 0, 22),
+    BackgroundTransparency = 1, Text = "Siap", TextColor3 = Color3.fromRGB(221, 194, 196),
     Font = Enum.Font.GothamBold, TextSize = 12, TextXAlignment = Enum.TextXAlignment.Left,
     TextTruncate = Enum.TextTruncate.AtEnd}, panel)
 status:GetPropertyChangedSignal("Text"):Connect(function()
@@ -998,25 +998,25 @@ end)
 -- Profil pemain di pojok kanan bawah: foto, nama, username
 do
     local kartu = buat("Frame", {AnchorPoint = Vector2.new(1, 1), Position = UDim2.new(1, -8, 1, -6),
-        Size = UDim2.fromOffset(110, 86), BackgroundColor3 = Color3.fromRGB(22, 70, 145)}, panel)
+        Size = UDim2.fromOffset(110, 86), BackgroundColor3 = Color3.fromRGB(133, 41, 46)}, panel)
     garis(kartu, PUTIH, 1, 0.75)
     local foto = buat("ImageLabel", {AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0, 4),
         Size = UDim2.fromOffset(48, 48), BackgroundColor3 = ABU,
         Image = "rbxthumb://type=AvatarHeadShot&id=" .. player.UserId .. "&w=150&h=150"}, kartu)
     bulat(foto)
-    garis(foto, Color3.fromRGB(170, 140, 255), 2, 0.1)
+    garis(foto, Color3.fromRGB(235, 148, 153), 2, 0.1)
     buat("TextLabel", {Position = UDim2.fromOffset(4, 54), Size = UDim2.new(1, -8, 0, 15),
         BackgroundTransparency = 1, Text = player.DisplayName, TextColor3 = PUTIH,
         Font = Enum.Font.GothamBold, TextSize = 12, TextTruncate = Enum.TextTruncate.AtEnd}, kartu)
     buat("TextLabel", {Position = UDim2.fromOffset(4, 69), Size = UDim2.new(1, -8, 0, 13),
-        BackgroundTransparency = 1, Text = "@" .. player.Name, TextColor3 = Color3.fromRGB(170, 165, 200),
+        BackgroundTransparency = 1, Text = "@" .. player.Name, TextColor3 = Color3.fromRGB(184, 158, 159),
         Font = Enum.Font.Gotham, TextSize = 10, TextTruncate = Enum.TextTruncate.AtEnd}, kartu)
 end
 
 -- Kolom bawah abu-abu + info sesi di sebelah profil
 do
     local kolom = buat("Frame", {Position = UDim2.new(0, 4, 0, 352), Size = UDim2.new(1, -8, 1, -354),
-        BackgroundColor3 = Color3.fromRGB(28, 90, 185), ZIndex = 0}, panel)
+        BackgroundColor3 = Color3.fromRGB(170, 52, 59), ZIndex = 0}, panel)
     sudut(kolom, 12)
     garis(kolom, PUTIH, 1, 0.8)
 
@@ -1027,7 +1027,7 @@ do
     end
     local lamaMain, fpsPing, jam = baris(375), baris(391), baris(407)
     local tanda = baris(424)
-    tanda.Text, tanda.TextColor3 = "🎵 tt:@sapishaja1", Color3.fromRGB(150, 230, 255)
+    tanda.Text, tanda.TextColor3 = "🎵 tt:@sapishaja1", Color3.fromRGB(235, 155, 160)
 
     local mulai, frame = os.clock(), 0
     table.insert(koneksi, RunService.RenderStepped:Connect(function() frame = frame + 1 end))
@@ -1050,24 +1050,25 @@ end
 
 -- Tab bar
 local pilihTab
-local tabBar = buat("Frame", {Position = UDim2.fromOffset(8, 58), Size = UDim2.fromOffset(270, 32),
-    BackgroundColor3 = Color3.fromRGB(22, 70, 145)}, panel)
+local tabBar = buat("Frame", {Position = UDim2.fromOffset(8, 8), Size = UDim2.fromOffset(88, 336),
+    BackgroundColor3 = Color3.fromRGB(133, 41, 46)}, panel)
 sudut(tabBar, 10)
-local pilTab = buat("Frame", {Position = UDim2.fromOffset(2, 2), Size = UDim2.fromOffset(86, 28),
+local pilTab = buat("Frame", {Position = UDim2.fromOffset(2, 50), Size = UDim2.fromOffset(84, 34),
     BackgroundColor3 = PUTIH}, tabBar)
 sudut(pilTab, 8)
-gradasi(pilTab, Color3.fromRGB(150, 100, 255), Color3.fromRGB(255, 100, 190), 0)
 local tabBtn = {}
 for i, nama in ipairs({"🧬 Mutasi", "📊 Live", "⚙️ Setelan"}) do
-    local b = buat("TextButton", {Position = UDim2.fromOffset((i - 1) * 90, 0), Size = UDim2.fromOffset(90, 32),
+    local b = buat("TextButton", {Position = UDim2.fromOffset(0, 50 + (i - 1) * 40), Size = UDim2.fromOffset(88, 34),
         BackgroundTransparency = 1, Text = nama, Font = Enum.Font.GothamBold, TextSize = 12,
-        TextColor3 = Color3.fromRGB(170, 165, 200)}, tabBar)
+        TextColor3 = Color3.fromRGB(184, 158, 159)}, tabBar)
     tabBtn[i] = b
     b.Activated:Connect(function() pilihTab(i) end)
 end
 
+buat("TextLabel", {Position = UDim2.fromOffset(0, 8), Size = UDim2.fromOffset(88, 30), BackgroundTransparency = 1,
+    Text = "◆ S Studio", Font = Enum.Font.GothamBold, TextSize = 13, TextColor3 = PUTIH}, tabBar)
 -- Halaman
-local halaman = buat("Frame", {Position = UDim2.fromOffset(8, 96), Size = UDim2.fromOffset(270, 254),
+local halaman = buat("Frame", {Position = UDim2.fromOffset(106, 58), Size = UDim2.fromOffset(270, 254),
     BackgroundTransparency = 1, ClipsDescendants = true}, panel)
 local function buatHalaman()
     return buat("Frame", {Size = UDim2.fromOffset(270, 254), BackgroundTransparency = 1}, halaman)
@@ -1107,16 +1108,16 @@ end
 local chipSk, chipGambar = {}, {}
 for _, nama in ipairs(MUTASI) do
     local b = buat("TextButton", {Font = Enum.Font.GothamBold, TextSize = 12, TextColor3 = PUTIH,
-        BackgroundColor3 = Color3.fromRGB(35, 95, 180)}, daftarChip)
+        BackgroundColor3 = Color3.fromRGB(166, 56, 63)}, daftarChip)
     gradasi(b, PUTIH, REDUP, 90)
-    local sb = garis(b, Color3.fromRGB(12, 34, 74), 1.2, 0.3)
+    local sb = garis(b, Color3.fromRGB(68, 21, 24), 1.2, 0.3)
     local sk = animasi(b)
     table.insert(chipSk, sk)
     local function gambar(anim)
         local on = cfg.pilih[nama]
         b.Text = (on and "✓ " or "") .. (EMOJI[nama] or "•") .. " " .. nama
-        local warna = on and Color3.fromRGB(46, 190, 110) or Color3.fromRGB(35, 95, 180)
-        local wStroke = on and Color3.fromRGB(150, 255, 200) or Color3.fromRGB(12, 34, 74)
+        local warna = on and Color3.fromRGB(46, 190, 110) or Color3.fromRGB(166, 56, 63)
+        local wStroke = on and Color3.fromRGB(150, 255, 200) or Color3.fromRGB(68, 21, 24)
         if anim then
             tween(b, 0.25, {BackgroundColor3 = warna})
             tween(sb, 0.25, {Color = wStroke})
@@ -1202,21 +1203,21 @@ local function buatKartu(kolom, baris, judulKartu, warnaA, warnaB, adaBar)
     local isi = nil
     if adaBar then
         local bg = buat("Frame", {Position = UDim2.fromOffset(8, 65), Size = UDim2.new(1, -16, 0, 5),
-            BackgroundColor3 = Color3.fromRGB(20, 16, 40)}, f)
+            BackgroundColor3 = Color3.fromRGB(37, 19, 20)}, f)
         sudut(bg, 3)
         isi = buat("Frame", {Size = UDim2.fromScale(0, 1), BackgroundColor3 = PUTIH}, bg)
         sudut(isi, 3)
-        gradasi(isi, Color3.fromRGB(120, 255, 190), Color3.fromRGB(190, 230, 255), 0)
+        gradasi(isi, Color3.fromRGB(120, 255, 190), Color3.fromRGB(235, 186, 189), 0)
     end
     return {frame = f, sk = sk, nilai = nilai, sub = sub, isi = isi}
 end
 
-local kStatus = buatKartu(0, 0, "STATUS", Color3.fromRGB(40, 150, 90), Color3.fromRGB(20, 70, 60), false)
-local kAkt = buatKartu(1, 0, "AKTIVITAS", Color3.fromRGB(120, 80, 230), Color3.fromRGB(60, 30, 120), false)
+local kStatus = buatKartu(0, 0, "STATUS", Color3.fromRGB(40, 150, 90), Color3.fromRGB(64, 27, 29), false)
+local kAkt = buatKartu(1, 0, "AKTIVITAS", Color3.fromRGB(212, 98, 105), Color3.fromRGB(110, 43, 47), false)
 local kPohon = buatKartu(0, 1, "POHON", Color3.fromRGB(230, 140, 40), Color3.fromRGB(120, 60, 20), true)
 local kMutasi = buatKartu(1, 1, "MUTASI", Color3.fromRGB(225, 70, 120), Color3.fromRGB(110, 25, 70), false)
-local kTimer = buatKartu(0, 2, "POHON BARU", Color3.fromRGB(50, 130, 230), Color3.fromRGB(20, 50, 120), false)
-local kPemain = buatKartu(1, 2, "PEMAIN", Color3.fromRGB(40, 170, 180), Color3.fromRGB(15, 70, 90), false)
+local kTimer = buatKartu(0, 2, "POHON BARU", Color3.fromRGB(212, 76, 84), Color3.fromRGB(110, 35, 39), false)
+local kPemain = buatKartu(1, 2, "PEMAIN", Color3.fromRGB(166, 60, 66), Color3.fromRGB(83, 26, 30), false)
 local kartuList = {kStatus, kAkt, kPohon, kMutasi, kTimer, kPemain}
 
 local function animKartu()
@@ -1234,8 +1235,8 @@ buat("TextLabel", {Position = UDim2.fromOffset(4, 0), Size = UDim2.fromOffset(26
     Font = Enum.Font.GothamBold, TextSize = 12, TextXAlignment = Enum.TextXAlignment.Left}, halSetelan)
 
 local kotak = buat("TextBox", {Position = UDim2.fromOffset(0, 22), Size = UDim2.fromOffset(270, 40),
-    BackgroundColor3 = Color3.fromRGB(22, 70, 145), TextColor3 = PUTIH,
-    PlaceholderColor3 = Color3.fromRGB(150, 145, 180), Font = Enum.Font.Gotham, TextSize = 11,
+    BackgroundColor3 = Color3.fromRGB(133, 41, 46), TextColor3 = PUTIH,
+    PlaceholderColor3 = Color3.fromRGB(166, 139, 141), Font = Enum.Font.Gotham, TextSize = 11,
     PlaceholderText = "https://discord.com/api/webhooks/...", Text = cfg.webhook,
     ClearTextOnFocus = false, ClipsDescendants = true}, halSetelan)
 local garisKotak = garis(kotak, Color3.fromRGB(150, 255, 200), 1.8, 1)
@@ -1259,27 +1260,28 @@ local tabAktif = 1
 pilihTab = function(n, cepat)
     tabAktif = n
     for i, h in ipairs(halamanList) do
-        local target = UDim2.fromOffset((i - n) * (env.SMW - 20), 0)
+        local target = UDim2.fromOffset((i - n) * 280, 0)
         if cepat then
             h.Position = target
         else
             tween(h, 0.4, {Position = target}, Enum.EasingStyle.Quint)
         end
     end
-    local pos = UDim2.fromOffset(2 + (n - 1) * (env.SMW - 20) / 3, 2)
+    local pos = UDim2.fromOffset(2, 50 + (n - 1) * 40)
     if cepat then
         pilTab.Position = pos
     else
         tween(pilTab, 0.4, {Position = pos}, Enum.EasingStyle.Back)
     end
     for i, b in ipairs(tabBtn) do
-        tween(b, 0.2, {TextColor3 = i == n and PUTIH or Color3.fromRGB(170, 165, 200)})
+        tween(b, 0.2, {TextColor3 = i == n and Color3.fromRGB(95, 35, 35) or Color3.fromRGB(184, 158, 159)})
     end
     if not cepat then
         if n == 1 then munculChip() elseif n == 2 then animKartu() end
     end
 end
 pilihTab(2, true)
+env.SMAnimKartu = animKartu
 
 -- ===== Tombol menu terkunci di samping Pertanian =====
 ;(function()
@@ -1318,6 +1320,34 @@ pilihTab(2, true)
             task.wait(0.5)
         end
     end)
+end)()
+
+-- ===== Kartu kaca (vid 4) =====
+;(function()
+    gradPanel.Color = ColorSequence.new(Color3.fromRGB(150, 112, 102), Color3.fromRGB(196, 108, 98))
+    bingkai.BackgroundColor3 = Color3.fromRGB(120, 85, 80)
+    garisBingkai.Color, garisBingkai.Thickness = Color3.fromRGB(235, 205, 195), 1.5
+    header.BackgroundTransparency = 1
+    local gh = header:FindFirstChildOfClass("UIGradient")
+    if gh then gh:Destroy() end
+    local function kaca(o, t)
+        o.BackgroundColor3, o.BackgroundTransparency = Color3.new(1, 1, 1), t
+        local gr = o:FindFirstChildOfClass("UIGradient")
+        if gr then gr:Destroy() end
+    end
+    kaca(tabBar, 0.86)
+    pilTab.BackgroundTransparency = 0.05
+    for _, o in ipairs(panel:GetChildren()) do
+        if o:IsA("Frame") and o.Position.Y.Offset == 352 then kaca(o, 0.84) end
+    end
+    -- kartu dashboard jadi kaca
+    for _, o in ipairs(halLive:GetDescendants()) do
+        if o:IsA("Frame") and o.Size.Y.Offset > 40 and o.BackgroundTransparency < 0.2 then
+            o.BackgroundTransparency = 0.25
+            local g = Instance.new("UIStroke")
+            g.Color, g.Transparency, g.Parent = Color3.new(1, 1, 1), 0.55, o
+        end
+    end
 end)()
 
 -- ===== Buka / tutup menu: bertahap seperti tombol Auto Training =====
@@ -1376,65 +1406,72 @@ local function bukaPanel(buka)
         return v == versi and aktif
     end
 
+    kulit:Destroy()
+    env.SMKunci = os.clock() + (buka and 0.9 or 0.4)
+    logo.Visible = not buka -- logo sapi tidak menimpa menu
+
+    local function keluarHalus(x) x = math.clamp(x, 0, 1); return 1 - (1 - x) ^ 4 end
+    local fx = buat("Frame", {AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5),
+        Size = UDim2.fromOffset(1, 1), BackgroundTransparency = 1, ZIndex = 60}, gui)
+    local function el(p)
+        p.BorderSizePixel, p.AnchorPoint = 0, Vector2.new(0.5, 0.5)
+        return buat("Frame", p, fx)
+    end
+    local function selesai()
+        env.SMBereskan = nil
+        fx:Destroy()
+        for _, k in ipairs(isi) do k.o.Position, k.o.Visible = k.pos, true end
+        skPanel.Scale = skalaDasar
+        wadah.Visible = cfg.buka and root.Visible
+    end
+    env.SMBereskan = selesai
+
+    local MERAH, PUTIHH = Color3.fromRGB(235, 40, 85), Color3.fromRGB(255, 240, 230)
+    local jari, tebas = {}, nil
+    tebas = el({Size = UDim2.fromOffset(0, 4), Rotation = -24, BackgroundColor3 = PUTIHH, ZIndex = 63})
     if buka then
         badgeN = 0
         badge.Visible = false
-        wadah.Visible = false
-        wadah.Position, skPanel.Scale = UDim2.fromScale(0.5, 0.5), skalaDasar
-        for _, k in ipairs(isi) do k.o.Visible = false end
-        task.spawn(function()
-            -- 1) lingkaran hitam muncul
-            sudutK.CornerRadius = UDim.new(0.5, 0)
-            tween(kulit, 0.3, {Size = UDim2.fromOffset(BULAT, BULAT)}, K)
-            if not jeda(0.36) then return end
-            -- 2) melebar jadi kotak menu
-            tween(kulit, 0.3, {Size = UDim2.fromOffset(W, H)})
-            tween(sudutK, 0.3, {CornerRadius = UDim.new(0, 20 * skalaDasar)})
-            if not jeda(0.32) then return end
-            -- 3) latar dan logo turun bareng dari atas lalu memantul
-            latar.Visible = true
-            tween(latar, 0.55, {Size = penuh}, B)
-            if not jeda(0.58) then return end
-            -- 4) isi menu naik satu per satu
-            kulit:Destroy()
-            wadah.Position, skPanel.Scale = UDim2.fromScale(0.5, 0.5), skalaDasar
-            wadah.Visible = root.Visible
-            for _, k in ipairs(isi) do
-                k.o.Position = k.pos + UDim2.fromOffset(0, 40)
-                k.o.Visible = true
-                tween(k.o, 0.3, {Position = k.pos}, K)
-                if not jeda(0.05) then return end
-            end
-            if not jeda(0.3) then return end
-            env.SMBereskan = nil
-        end)
-    else
-        -- tutup: kebalikan dari buka. Menu tetap utuh sampai tertutup latar, jadi tidak pernah kosong
-        local tepi = kulit:FindFirstChildOfClass("UIStroke")
-        kulit.Size = UDim2.fromOffset(W, H)
-        sudutK.CornerRadius = UDim.new(0, 20 * skalaDasar)
-        kulit.BackgroundTransparency, tepi.Transparency = 1, 1
-        sapi.Position = UDim2.new(0.5, 0, 1, -(H / 2 - 4))
-        latar.Visible = true
-        task.spawn(function()
-            -- 1) latar + logo turun menutupi isi menu
-            tween(latar, 0.3, {Size = penuh})
-            if not jeda(0.38) then return end
-            -- 2) menu asli disembunyikan di balik latar, lalu latar naik lagi
-            kulit.BackgroundTransparency, tepi.Transparency = 0, 0
-            wadah.Visible = false
-            tween(latar, 0.25, {Size = UDim2.new(1, -8, 0, 0)}, Q, MASUK)
-            if not jeda(0.26) then return end
-            latar.Visible = false
-            -- 3) kotak jadi lingkaran lalu hilang
-            tween(kulit, 0.22, {Size = UDim2.fromOffset(BULAT, BULAT)})
-            tween(sudutK, 0.22, {CornerRadius = UDim.new(0.5, 0)})
-            if not jeda(0.24) then return end
-            tween(kulit, 0.2, {Size = UDim2.fromOffset(0, 0)}, K, MASUK)
-            if not jeda(0.22) then return end
-            env.SMBereskan()
-        end)
+        wadah.Position, skPanel.Scale = UDim2.fromScale(0.5, 0.5), skalaDasar * 0.9
+        wadah.Visible = root.Visible
+        for i = 1, 30 do
+            local sd = i / 30 * math.pi * 2 + math.random() * 0.2
+            jari[i] = {a = sd, l = 40 + math.random() * 110, o = el({Rotation = math.deg(sd), BackgroundColor3 = PUTIHH, ZIndex = 62})}
+        end
     end
+
+    task.spawn(function()
+        local t0, lama = os.clock(), buka and 0.75 or 0.28
+        repeat
+            if v ~= versi or not aktif then return end
+            local t = os.clock() - t0
+            if buka then
+                local e = keluarHalus(t / 0.6)
+                skPanel.Scale = skalaDasar * (0.9 + 0.1 * e)
+                for _, j in ipairs(jari) do
+                    local jauh = H * 0.15 + e * W * 0.62
+                    local pj = j.l * math.sin(math.pi * math.clamp(t / 0.6, 0, 1))
+                    j.o.Position = UDim2.fromOffset(math.cos(j.a) * jauh, math.sin(j.a) * jauh)
+                    j.o.Size = UDim2.fromOffset(pj, 1 + 3 * (1 - e))
+                    j.o.BackgroundColor3 = PUTIHH:Lerp(MERAH, e)
+                    j.o.BackgroundTransparency = math.clamp((t - 0.2) / 0.4, 0, 1)
+                end
+                tebas.Size = UDim2.fromOffset(W * 1.5 * keluarHalus(t / 0.25), 4 * (1 - math.clamp((t - 0.2) / 0.35, 0, 1)))
+                for i, k in ipairs(isi) do
+                    local u = keluarHalus((t - 0.08 - i * 0.018) / 0.4)
+                    k.o.Visible = t >= 0.08 + i * 0.018
+                    k.o.Position = k.pos + UDim2.fromOffset(0, math.floor(18 * (1 - u) + 0.5))
+                end
+            else
+                local u = math.clamp(t / lama, 0, 1)
+                skPanel.Scale = skalaDasar * (1 - 0.18 * u * u)
+                tebas.Size = UDim2.fromOffset(W * 1.3 * keluarHalus(u * 1.6), 5 * (1 - u))
+            end
+            RunService.RenderStepped:Wait()
+        until os.clock() - t0 >= lama
+        selesai()
+        if buka and env.SMAnimKartu then env.SMAnimKartu() end
+    end)
 end
 
 logo.Activated:Connect(function() bukaPanel(not cfg.buka) end)
@@ -3108,7 +3145,8 @@ do
         end
         return be(#data) .. s .. be(bit32.bxor(c, 0xFFFFFFFF))
     end
-    local function buatPNG(fn)
+    local function buatPNG(fn, ukuran, penuh)
+        local UK = ukuran or UK
         local baris = {}
         for py = 0, UK - 1 do
             local t = {"\0"}
@@ -3117,7 +3155,7 @@ do
                 local x = (px + 0.5) / UK * 2 - 1
                 local r = math.sqrt(x * x + y * y)
                 local R, G, B, A = 0, 0, 0, 0
-                if r < 1 then R, G, B, A = fn(x, y, r, math.atan2(y, x)) end
+                if r < 1 or penuh then R, G, B, A = fn(x, y, r, math.atan2(y, x)) end
                 -- dither supaya gradasi tidak bergaris
                 local d = math.random() - 0.5
                 t[px + 2] = string.char(klem((R + d) / 255) * 255, klem((G + d) / 255) * 255,
@@ -3144,6 +3182,7 @@ do
         return "\137PNG\r\n\26\n" .. potongan("IHDR", be(UK) .. be(UK) .. "\8\6\0\0\0")
             .. potongan("IDAT", table.concat(z)) .. potongan("IEND", "")
     end
+    env.SMBuatPNG = buatPNG
     local TEKS, teksSiap = {}, false
     task.spawn(function()
         while splashGui do task.wait(0.5) end -- supaya intro tidak patah-patah
@@ -3427,8 +3466,1992 @@ do
         for o, v in pairs(asli) do pcall(function() o.Volume = v end) end
         sibuk = false
     end
-    b.Activated:Connect(env.SMRespawn)
+    b.Activated:Connect(function() env.SMRespawn() end)
 end
+
+
+-- ===== Efek spawn "layar rontgen" (hanya terlihat di layarmu) =====
+-- Urutan: badan pecah -> latar kertas -> mode rontgen -> menyatu lagi -> kilat putih
+;(function()
+    env.SMEfekSpawn = "retakan" -- tombol Respawn: "retakan", "rontgen", atau "portal"
+    local LAMA_TAHAN = 2.5      -- detik minimal gambar rontgen tampil
+    local SERPIHAN = 48         -- kecilkan (mis. 20) kalau HP terasa patah-patah
+
+    local function klem(x) return x < 0 and 0 or (x > 1 and 1 or x) end
+    local function halus(a, b, x) x = klem((x - a) / (b - a)); return x * x * (3 - 2 * x) end
+
+    -- ===== Tekstur PBR: albedo + tinggi (jadi normal) + roughness, dipanggang ke PNG =====
+    local LX, LY, LZ = -0.45, -0.55, 0.70 -- lampu dari kiri atas
+    do local m = math.sqrt(LX * LX + LY * LY + LZ * LZ); LX, LY, LZ = LX / m, LY / m, LZ / m end
+    local HX, HY, HZ = LX, LY, LZ + 1     -- vektor tengah (GGX)
+    do local m = math.sqrt(HX * HX + HY * HY + HZ * HZ); HX, HY, HZ = HX / m, HY / m, HZ / m end
+
+    local function pbr(tinggi, bahan, x, y)
+        local e = 0.008
+        local h = tinggi(x, y)
+        local nx, ny = -(tinggi(x + e, y) - h) / e, -(tinggi(x, y + e) - h) / e
+        local m = math.sqrt(nx * nx + ny * ny + 1)
+        local nz
+        nx, ny, nz = nx / m, ny / m, 1 / m
+        local r, g, b, kasar = bahan(x, y)
+        local NL = math.max(nx * LX + ny * LY + nz * LZ, 0)
+        local NH = math.max(nx * HX + ny * HY + nz * HZ, 0)
+        local NV = math.max(nz, 0.05)
+        local a2 = kasar ^ 4
+        local d = NH * NH * (a2 - 1) + 1
+        local D = a2 / (math.pi * d * d)
+        local k = (kasar + 1) ^ 2 / 8
+        local G = (NV / (NV * (1 - k) + k)) * (NL / (NL * (1 - k) + k))
+        local F = 0.04 + 0.96 * (1 - HZ) ^ 5
+        local kilap = math.min(D * F * G / (4 * NV + 0.001) * 3, 0.8)
+        local terang = 0.38 + 0.82 * NL
+        return klem(r * terang + kilap) * 255, klem(g * terang + kilap) * 255, klem(b * terang + kilap) * 255
+    end
+
+    -- alur berkelok seperti otak
+    local function alur(x, y)
+        local wx, wy = math.noise(x * 2.3, y * 2.3, 1.5), math.noise(x * 2.3, y * 2.3, 7.5)
+        return klem(1 - math.abs(math.noise(x * 4 + wx * 1.7, y * 4 + wy * 1.7, 3.1)) * 4.5)
+    end
+    local function kubah(r, R) return math.sqrt(math.max(1 - (r / R) ^ 2, 0)) end
+
+    local function tinggiOrgan(x, y)
+        local r = math.sqrt(x * x + y * y)
+        if r < 0.76 then return kubah(r, 0.8) * 0.4 - alur(x, y) * 0.05 end
+        return kubah(r - 0.87, 0.12) * 0.09
+    end
+    local function bahanOrgan(x, y)
+        local r = math.sqrt(x * x + y * y)
+        if r > 0.95 or (r > 0.73 and r < 0.80) then return 0.05, 0.03, 0.07, 0.9 end -- garis tepi
+        if r >= 0.80 then return 0.42, 0.38, 0.54, 0.55 end                          -- cangkang
+        local gelap = 1 - 0.6 * alur(x, y)
+        local j = klem((math.noise(x * 2.7, y * 2.7, 9.4) - 0.05) * 4)               -- bercak jingga
+        return (0.68 + 0.22 * j) * gelap, (0.10 + 0.34 * j) * gelap, (0.25 - 0.05 * j) * gelap, 0.3
+    end
+    local function tinggiSendi(x, y) return kubah(math.sqrt(x * x + y * y), 0.85) * 0.5 end
+    local function bahanSendi(x, y)
+        if x * x + y * y > 0.62 then return 0.05, 0.03, 0.07, 0.9 end
+        return 1, 0.56, 0.14, 0.25
+    end
+    local function tinggiKertas(x, y)
+        return math.noise(x * 38, y * 38, 2.2) * 0.0022 + math.noise(x * 9, y * 9, 5.7) * 0.005
+    end
+    local function bahanKertas(x, y)
+        local v = 0.48 + math.noise(x * 1.8, y * 1.8, 4.3) * 0.08 + math.noise(x * 6, y * 6, 8.1) * 0.035
+        return v, v, v, 0.95
+    end
+
+    -- {ukuran piksel, isi penuh (bukan bulat), fungsi piksel}
+    local RESEP = {
+        organ = {256, false, function(x, y, r)
+            local R, G, B = pbr(tinggiOrgan, bahanOrgan, x, y)
+            return R, G, B, 255 * klem((1 - r) / 0.025)
+        end},
+        sendi = {96, false, function(x, y, r)
+            local R, G, B = pbr(tinggiSendi, bahanSendi, x, y)
+            return R, G, B, 255 * klem((1 - r) / 0.06)
+        end},
+        kertas = {256, true, function(x, y)
+            local R, G, B = pbr(tinggiKertas, bahanKertas, x, y)
+            return R, G, B, 255
+        end},
+    }
+    local TEKS = {}
+    task.spawn(function()
+        while splashGui do task.wait(0.5) end
+        local ambil = getcustomasset or getsynasset
+        if not (ambil and writefile and env.SMBuatPNG) then return end
+        for nama, d in pairs(RESEP) do
+            local ok, err = pcall(function()
+                local file = "SMutasi_rg_" .. nama .. "_v1.png"
+                if not (isfile and isfile(file)) then writefile(file, env.SMBuatPNG(d[3], d[1], d[2])) end
+                TEKS[nama] = ambil(file)
+            end)
+            if not ok then warn("SMutasi tekstur rontgen:", err) end
+        end
+    end)
+
+    -- ===== Bantuan GUI =====
+    local function bikin(kelas, props, induk)
+        local o = Instance.new(kelas)
+        for k, v in pairs(props) do o[k] = v end
+        o.Parent = induk
+        return o
+    end
+    -- gambar bertekstur; kalau executor tidak punya getcustomasset, pakai warna polos
+    local function ubin(induk, nama, warna, z, bulat)
+        local g
+        if TEKS[nama] then
+            g = bikin("ImageLabel", {Image = TEKS[nama], BackgroundTransparency = 1}, induk)
+        else
+            g = bikin("Frame", {BackgroundColor3 = warna}, induk)
+            if bulat then bikin("UICorner", {CornerRadius = UDim.new(0.5, 0)}, g) end
+        end
+        g.BorderSizePixel, g.AnchorPoint, g.ZIndex = 0, Vector2.new(0.5, 0.5), z
+        return g
+    end
+
+    local function jadiRontgen(model)
+        for _, o in ipairs(model:GetDescendants()) do
+            if o:IsA("Shirt") or o:IsA("Pants") or o:IsA("ShirtGraphic") or o:IsA("BodyColors")
+                or o:IsA("CharacterMesh") or o:IsA("Decal") or o:IsA("SurfaceAppearance") then
+                o:Destroy()
+            elseif o:IsA("BasePart") then
+                o.Color, o.Material = Color3.fromRGB(92, 84, 120), Enum.Material.SmoothPlastic
+                if o:IsA("MeshPart") then o.TextureID = "" end
+            elseif o:IsA("SpecialMesh") then
+                o.TextureId = ""
+            end
+        end
+    end
+
+    -- ===== Susun adegan (tanpa jeda, supaya badan disalin sebelum hancur) =====
+    local function susun(kar, sg)
+        local kamAsli = workspace.CurrentCamera
+        local kamAwal, fov = kamAsli.CFrame, kamAsli.FieldOfView
+        kar.Archivable = true
+        local model = kar:Clone()
+        if not model then return nil end
+        for _, o in ipairs(model:GetDescendants()) do
+            if o:IsA("LuaSourceContainer") or o:IsA("Sound") or o:IsA("Tool") or o:IsA("ForceField")
+                or o:IsA("BillboardGui") or o:IsA("ParticleEmitter") or o:IsA("Trail") or o:IsA("Beam")
+                or o:IsA("JointInstance") or o:IsA("WeldConstraint") or o:IsA("Constraint") then
+                o:Destroy()
+            end
+        end
+        local akar = model:FindFirstChild("HumanoidRootPart")
+        local semua = {}
+        for _, o in ipairs(model:GetDescendants()) do
+            if o:IsA("BasePart") then
+                o.Anchored = true
+                if o.Name ~= "HumanoidRootPart" and o.Transparency < 0.95 then table.insert(semua, o) end
+            end
+        end
+        -- kelompok = bagian badan; aksesori ikut bagian terdekat
+        local kelompok = {}
+        for _, p in ipairs(semua) do
+            if p.Parent == model then table.insert(kelompok, {utama = p, anggota = {}}) end
+        end
+        if #kelompok < 2 then
+            kelompok = {}
+            for i = 1, math.min(#semua, 24) do kelompok[i] = {utama = semua[i], anggota = {}} end
+        end
+        if #kelompok == 0 then return nil end
+        for _, p in ipairs(semua) do
+            local dekat, jarak
+            for _, k in ipairs(kelompok) do
+                if k.utama == p then dekat = k break end
+                local d = (k.utama.Position - p.Position).Magnitude
+                if not jarak or d < jarak then dekat, jarak = k, d end
+            end
+            table.insert(dekat.anggota, {p = p, rel = dekat.utama.CFrame:ToObjectSpace(p.CFrame)})
+        end
+
+        local pusat = akar and akar.Position or kelompok[1].utama.Position
+        local hadap = akar and akar.CFrame.LookVector or -kamAwal.LookVector
+        hadap = Vector3.new(hadap.X, 0, hadap.Z)
+        hadap = hadap.Magnitude > 0.1 and hadap.Unit or Vector3.new(0, 0, 1)
+        local depan = CFrame.lookAt(pusat + hadap, pusat)
+        local kanan, atas = depan.RightVector, Vector3.new(0, 1, 0)
+
+        local lebar, bawah, puncak = 1, 0, 0
+        for _, k in ipairs(kelompok) do
+            local cf, nama = k.utama.CFrame, k.utama.Name
+            local d = cf.Position - pusat
+            local x, y = d:Dot(kanan), d:Dot(atas)
+            local j = math.sqrt(x * x + y * y)
+            local ax, ay = 0, 1
+            if j > 0.05 then ax, ay = x / j, y / j end
+            local jauh = j * 1.7 + 0.9
+            -- pose bintang seperti di video: kepala atas, badan bawah, tangan & kaki memancar
+            local sudut, r0
+            if nama:find("Arm") or nama:find("Hand") then
+                sudut = x >= 0 and 22 or 158
+            elseif nama:find("Leg") or nama:find("Foot") then
+                sudut = x >= 0 and -40 or -140
+            end
+            if sudut then
+                r0 = (nama:find("Hand") or nama:find("Foot")) and 4.6 or nama:find("Lower") and 3.65
+                    or nama:find("Upper") and 2.3 or 3
+            elseif nama == "Head" then sudut, r0 = 90, 2.4
+            elseif nama == "UpperTorso" then sudut, r0 = -90, 1.5
+            elseif nama == "LowerTorso" then sudut, r0 = -90, 2.9
+            elseif nama == "Torso" then sudut, r0 = -90, 1.8
+            end
+            if sudut then
+                ax, ay, jauh = math.cos(math.rad(sudut)), math.sin(math.rad(sudut)), r0
+            end
+            local rot = cf - cf.Position
+            if nama:find("Arm") or nama:find("Leg") or nama:find("Hand") or nama:find("Foot") then
+                -- tangan & kaki diputar memancar seperti kaki laba-laba
+                local u = cf.UpVector
+                local beda = math.atan2(-ay, -ax) - math.atan2(u:Dot(atas), u:Dot(kanan))
+                rot = CFrame.fromAxisAngle(-depan.LookVector, beda) * rot
+            end
+            k.asal, k.kini = cf, cf
+            k.tujuan = rot + (pusat + kanan * (ax * jauh) + atas * (ay * jauh))
+            local r = k.utama.Size.Magnitude / 2 -- ruang yang dibutuhkan kamera
+            lebar = math.max(lebar, math.abs(ax * jauh) + r)
+            bawah, puncak = math.min(bawah, ay * jauh - r), math.max(puncak, ay * jauh + r)
+        end
+
+        -- lapisan layar
+        local penuh = UDim2.fromScale(1, 1)
+        local latar = ubin(sg, "kertas", Color3.fromRGB(126, 126, 128), 1)
+        latar.AnchorPoint, latar.Size = Vector2.new(0, 0), penuh
+        local lapisGaris = bikin("Frame", {Size = penuh, BackgroundTransparency = 1, ZIndex = 2}, sg)
+        local vpf = bikin("ViewportFrame", {Size = penuh, BackgroundTransparency = 1, ZIndex = 3,
+            Ambient = Color3.fromRGB(165, 165, 185), LightColor = Color3.fromRGB(255, 248, 238),
+            LightDirection = (-hadap - atas).Unit}, sg)
+        local lapisOrgan = bikin("Frame", {Size = penuh, BackgroundTransparency = 1, ZIndex = 4,
+            Visible = false}, sg)
+        local teks = bikin("TextLabel", {Size = UDim2.new(1, 0, 0, 24), Position = UDim2.new(0, 0, 1, -40),
+            BackgroundTransparency = 1, Text = "ketuk di mana saja untuk lewati", Font = Enum.Font.GothamMedium,
+            TextSize = 14, TextColor3 = Color3.new(1, 1, 1), TextTransparency = 1, ZIndex = 5}, sg)
+        local putih = bikin("Frame", {Size = penuh, BorderSizePixel = 0, BackgroundColor3 = Color3.new(1, 1, 1),
+            BackgroundTransparency = 1, ZIndex = 10}, sg)
+        local ketuk = bikin("TextButton", {Size = penuh, BackgroundTransparency = 1, Text = "", ZIndex = 11}, sg)
+        local lewati = false
+        ketuk.Activated:Connect(function() lewati = true end)
+        if TEKS.kertas then latar.ImageTransparency = 1; latar.ScaleType = Enum.ScaleType.Crop
+        else latar.BackgroundTransparency = 1 end
+
+        local dunia = bikin("WorldModel", {}, vpf)
+        model.Parent = dunia
+        local kam = bikin("Camera", {FieldOfView = fov, CFrame = kamAwal}, vpf)
+        vpf.CurrentCamera = kam
+
+        -- kamera depan yang pas memuat semua bagian
+        local function ukuranLayar()
+            local s = vpf.AbsoluteSize
+            if s.X < 1 then s = kamAsli.ViewportSize end
+            return s.X, s.Y
+        end
+        local W, H = ukuranLayar()
+        local t = math.tan(math.rad(fov) / 2)
+        local fokus = pusat + atas * ((bawah + puncak) / 2)
+        local jarakKam = math.max((puncak - bawah) / 2 / t, lebar / (t * W / H)) * 1.2
+        local kamDepan = CFrame.lookAt(fokus + hadap * jarakKam, fokus)
+
+        -- ===== Procedural instancing: 1 cetakan, digandakan lewat kode =====
+        local serpihan = {}
+        local contoh = model:FindFirstChild("Head") or kelompok[1].utama
+        local cetakan = bikin("Part", {Size = Vector3.new(0.22, 0.22, 0.22), Anchored = true,
+            Material = Enum.Material.SmoothPlastic, Color = contoh.Color}, nil)
+        for i = 1, SERPIHAN do
+            local s = cetakan:Clone()
+            local sudut = i * 2.39996323 -- sudut emas: sebarannya rata
+            local jauh = 1.2 + math.sqrt(i / SERPIHAN) * 4.5
+            s.Size = cetakan.Size * (0.4 + math.random())
+            s.Color = contoh.Color:Lerp(Color3.new(1, 1, 1), math.random() * 0.6)
+            s.CFrame = CFrame.new(pusat)
+            s.Parent = dunia
+            serpihan[i] = {p = s, arah = kanan * (math.cos(sudut) * jauh) + atas * (math.sin(sudut) * jauh),
+                px = math.random() * 6, py = math.random() * 6}
+        end
+        cetakan:Destroy()
+
+        local garisK = {}
+        for i = 1, #kelompok do
+            garisK[i] = bikin("Frame", {AnchorPoint = Vector2.new(0.5, 0.5), BorderSizePixel = 0,
+                BackgroundColor3 = Color3.new(1, 1, 1), BackgroundTransparency = 1}, lapisGaris)
+        end
+
+        -- organ, sendi, dan duri (duri juga digandakan dari 1 cetakan)
+        local hiasan, duri, perutDuri = {}, {}, nil
+        local merah, jingga = Color3.fromRGB(170, 35, 70), Color3.fromRGB(250, 150, 45)
+        for _, k in ipairs(kelompok) do
+            local n, s = k.utama.Name, k.utama.Size
+            if n:find("Torso") or n == "Head" then
+                table.insert(hiasan, {k = k, w = s.X * 0.9, h = math.max(s.Y * 0.95, 0.7), geser = 0,
+                    g = ubin(lapisOrgan, "organ", merah, 5, true)})
+                if n == "UpperTorso" or n == "Torso" then perutDuri = hiasan[#hiasan] end
+            else
+                table.insert(hiasan, {k = k, w = s.X * 0.48, h = s.Y * 0.85, geser = 0,
+                    g = ubin(lapisOrgan, "organ", merah, 5, true)})
+                table.insert(hiasan, {k = k, w = s.X * 0.36, h = s.X * 0.36, geser = s.Y * 0.4,
+                    g = ubin(lapisOrgan, "sendi", jingga, 6, true)})
+            end
+        end
+        if perutDuri then
+            local cetakDuri = bikin("Frame", {AnchorPoint = Vector2.new(0.5, 0.5), BorderSizePixel = 0,
+                BackgroundColor3 = Color3.fromRGB(62, 54, 88), ZIndex = 4}, nil)
+            bikin("UICorner", {CornerRadius = UDim.new(0.5, 0)}, cetakDuri)
+            for i = 1, 12 do
+                local d = cetakDuri:Clone()
+                d.Parent = lapisOrgan
+                duri[i] = {g = d, a = (i - 0.5) / 12 * math.pi * 2}
+            end
+            cetakDuri:Destroy()
+        end
+
+        local function proyeksi(p)
+            local q = kam.CFrame:PointToObjectSpace(p)
+            local skala = (H / 2) / (math.max(-q.Z, 0.1) * t) -- piksel per stud
+            return W / 2 + q.X * skala, H / 2 - q.Y * skala, skala
+        end
+
+        local function perbarui(alfaGaris, denyut)
+            W, H = ukuranLayar()
+            local cx, cy = proyeksi(pusat)
+            for i, k in ipairs(kelompok) do
+                for _, a in ipairs(k.anggota) do a.p.CFrame = k.kini * a.rel end
+                local x, y = proyeksi(k.kini.Position)
+                local dx, dy = x - cx, y - cy
+                local g = garisK[i]
+                g.Position = UDim2.fromOffset((cx + x) / 2, (cy + y) / 2)
+                g.Size = UDim2.fromOffset(math.sqrt(dx * dx + dy * dy), 2)
+                g.Rotation = math.deg(math.atan2(dy, dx))
+                g.BackgroundTransparency = 1 - alfaGaris
+            end
+            if not lapisOrgan.Visible then return end
+            local r, u = kam.CFrame.RightVector, kam.CFrame.UpVector
+            for _, o in ipairs(hiasan) do
+                local cf = o.k.kini
+                local naik = cf.UpVector
+                local x, y, skala = proyeksi(cf.Position + naik * o.geser)
+                o.g.Position = UDim2.fromOffset(x, y)
+                o.g.Size = UDim2.fromOffset(o.w * skala * denyut, o.h * skala * denyut)
+                o.g.Rotation = math.deg(math.atan2(naik:Dot(r), naik:Dot(u)))
+                if o == perutDuri then
+                    for _, d in ipairs(duri) do
+                        local ex, ey = math.cos(d.a) * o.w * skala / 2, math.sin(d.a) * o.h * skala / 2
+                        d.g.Position = UDim2.fromOffset(x + ex * 1.08, y + ey * 1.08)
+                        d.g.Size = UDim2.fromOffset(skala * 0.34, skala * 0.11)
+                        d.g.Rotation = math.deg(math.atan2(ey, ex))
+                    end
+                end
+            end
+        end
+
+        local function jalan(dur, fn)
+            local t0 = os.clock()
+            repeat
+                local p = math.min((os.clock() - t0) / dur, 1)
+                fn(p)
+                RunService.RenderStepped:Wait()
+            until p >= 1
+        end
+        local function siap()
+            local c = player.Character
+            return c ~= nil and c ~= kar and c:FindFirstChild("HumanoidRootPart") ~= nil
+        end
+        local function sebar(e)
+            for _, s in ipairs(serpihan) do
+                s.p.CFrame = CFrame.new(pusat + s.arah * e) * CFrame.Angles(s.px * e, s.py * e, 0)
+            end
+        end
+
+        -- badan asli disembunyikan di layarmu saja
+        for _, o in ipairs(kar:GetDescendants()) do
+            if o:IsA("BasePart") then o.LocalTransparencyModifier = 1 end
+        end
+
+        return function()
+            env.SMSuara.main("sedot")
+            -- 1) badan pecah, kamera berayun ke depan, latar kertas muncul
+            jalan(0.9, function(p)
+                local e, m = 1 - (1 - p) ^ 3, p * p * (3 - 2 * p)
+                kam.CFrame = kamAwal:Lerp(kamDepan, m)
+                for _, k in ipairs(kelompok) do k.kini = k.asal:Lerp(k.tujuan, e) end
+                sebar(e)
+                local a = halus(0.45, 1, p)
+                if TEKS.kertas then latar.ImageTransparency = 1 - a else latar.BackgroundTransparency = 1 - a end
+                perbarui(halus(0.2, 0.8, p), 1)
+            end)
+            -- 2) kilat singkat, ganti ke mode rontgen
+            jalan(0.12, function(p) putih.BackgroundTransparency = 1 - p * 0.8 end)
+            jadiRontgen(model)
+            lapisOrgan.Visible = true
+            env.SMSuara.main("ledak")
+            jalan(0.3, function(p)
+                putih.BackgroundTransparency = 0.2 + p * 0.8
+                teks.TextTransparency = 1 - p
+                perbarui(1, 0.6 + 0.4 * (1 - (1 - p) ^ 3))
+            end)
+            -- 3) tahan: melayang & berdenyut sampai karakter baru siap atau layar diketuk
+            local t0 = os.clock()
+            repeat
+                local w = os.clock() - t0
+                for i, k in ipairs(kelompok) do
+                    k.kini = k.tujuan + atas * (math.sin(w * 2 + i) * 0.07)
+                end
+                perbarui(1, 1 + math.max(math.sin(w * 6), 0) ^ 4 * 0.07)
+                RunService.RenderStepped:Wait()
+            until lewati or w > 10 or (w >= LAMA_TAHAN and siap())
+            -- 4) menyatu lagi
+            teks.TextTransparency = 1
+            local dari = {}
+            for i, k in ipairs(kelompok) do dari[i] = k.kini end
+            jalan(0.85, function(p)
+                local m = p * p * (3 - 2 * p)
+                for i, k in ipairs(kelompok) do k.kini = dari[i]:Lerp(k.asal, m) end
+                sebar(1 - m)
+                perbarui(1 - halus(0.5, 1, p), 1)
+            end)
+            -- 5) kilat putih, lalu kembali ke permainan
+            jalan(0.18, function(p) putih.BackgroundTransparency = 1 - p end)
+            latar.Visible, lapisGaris.Visible, lapisOrgan.Visible, vpf.Visible = false, false, false, false
+            env.SMSuara.main("selesai")
+            local tunggu = os.clock()
+            while not siap() and os.clock() - tunggu < 6 do task.wait(0.1) end
+            task.wait(0.15)
+            jalan(0.6, function(p) putih.BackgroundTransparency = p end)
+        end
+    end
+
+    local sibuk = false
+    local function mainkan(kar)
+        if sibuk or not kar or env.SMAdegan or env.SMEfekSpawn == "portal" then return end
+        sibuk = true
+        local sg = Instance.new("ScreenGui")
+        sg.Name, sg.IgnoreGuiInset, sg.DisplayOrder, sg.ResetOnSpawn = "SMutasiRontgen", true, 2000, false
+        sg.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
+        pcall(function() sg.ScreenInsets = Enum.ScreenInsets.None end)
+        sg.Parent = gethui and gethui() or game:GetService("CoreGui")
+        local ok, animasiAdegan = pcall(susun, kar, sg)
+        if not ok or not animasiAdegan then
+            if not ok then warn("SMutasi rontgen:", animasiAdegan) end
+            sg:Destroy()
+            sibuk = false
+            return
+        end
+        task.spawn(function()
+            local jalanOk, err = pcall(animasiAdegan)
+            if not jalanOk then warn("SMutasi rontgen:", err) end
+            sg:Destroy()
+            sibuk = false
+        end)
+    end
+
+    -- tombol Respawn memakai efek baru
+    local portalLama = env.SMRespawn
+    env.SMRespawn = function()
+        if env.SMEfekSpawn ~= "rontgen" then return portalLama() end
+        local kar = player.Character
+        local hum = kar and kar:FindFirstChildOfClass("Humanoid")
+        if sibuk or not hum or hum.Health <= 0 then return end
+        mainkan(kar)
+        hum.Health = 0
+        kar:BreakJoints()
+    end
+
+    -- mati biasa / reset dari menu Roblox juga memunculkan efek
+    local sambungMati
+    local function pantauMati(kar)
+        local hum = kar:WaitForChild("Humanoid", 10)
+        if not hum then return end
+        if sambungMati then sambungMati:Disconnect() end
+        sambungMati = hum.Died:Connect(function()
+            if aktif and env.SMEfekSpawn == "rontgen" then mainkan(kar) end
+        end)
+    end
+    if player.Character then task.spawn(pantauMati, player.Character) end
+    table.insert(koneksi, player.CharacterAdded:Connect(pantauMati))
+end)()
+
+-- ===== Adegan sinematik "tebasan retakan" (hanya terlihat di layarmu) =====
+-- kamera samping -> tebas pedang -> retakan putih melebar -> karakter masuk -> silau
+;(function()
+    local RESPAWN = true -- false = adegannya saja, karaktermu tidak ikut mati
+    local JARAK = 15     -- jarak karakter ke retakan (stud)
+    -- detik tiap babak: angkat pedang, tebas, retakan muncul, mulai jalan, putih penuh
+    local T_ANGKAT, T_TEBAS, T_KENA, T_JALAN, T_PUTIH = 0.75, 1.35, 2.7, 8.0, 11.6
+
+    env.SMAdegan = false
+    local Lighting = game:GetService("Lighting")
+    local ATAS = Vector3.new(0, 1, 0)
+    local TERANG, BIRU = Color3.new(1, 1, 1), Color3.fromRGB(150, 215, 255)
+
+    local function klem(x) return x < 0 and 0 or (x > 1 and 1 or x) end
+    local function halus(a, b, t) local x = klem((t - a) / (b - a)); return x * x * (3 - 2 * x) end
+    local function campur(a, b, k) return a + (b - a) * k end
+
+    local function bikin(kelas, props, induk)
+        local o = Instance.new(kelas)
+        for k, v in pairs(props) do o[k] = v end
+        o.Parent = induk
+        return o
+    end
+    local function bagian(induk, warna, bahan, kelas)
+        return bikin(kelas or "Part", {Anchored = true, CanCollide = false, CanQuery = false, CanTouch = false,
+            CastShadow = false, Color = warna, Material = bahan or Enum.Material.Neon,
+            Size = Vector3.new(0.05, 0.05, 0.05), Transparency = 1}, induk)
+    end
+
+    -- segitiga 3D dari 2 WedgePart (w = {baji1, baji2})
+    local function segitiga(w, a, b, c, trans)
+        local ab, ac, bc = b - a, c - a, c - b
+        local abd, acd, bcd = ab:Dot(ab), ac:Dot(ac), bc:Dot(bc)
+        if abd > acd and abd > bcd then c, a = a, c
+        elseif acd > bcd and acd > abd then a, b = b, a end
+        ab, ac, bc = b - a, c - a, c - b
+        local n = ac:Cross(ab)
+        if n.Magnitude < 0.002 then w[1].Transparency, w[2].Transparency = 1, 1 return end
+        local kanan = n.Unit
+        local atas, belakang = bc:Cross(kanan).Unit, bc.Unit
+        local h = math.abs(ab:Dot(atas))
+        w[1].Size = Vector3.new(0.05, h, math.abs(ab:Dot(belakang)))
+        w[1].CFrame = CFrame.fromMatrix((a + b) / 2, kanan, atas, belakang)
+        w[2].Size = Vector3.new(0.05, h, math.abs(ac:Dot(belakang)))
+        w[2].CFrame = CFrame.fromMatrix((a + c) / 2, -kanan, atas, -belakang)
+        w[1].Transparency, w[2].Transparency = trans, trans
+    end
+    local function duaBaji(folder) return {bagian(folder, TERANG, nil, "WedgePart"), bagian(folder, TERANG, nil, "WedgePart")} end
+    local function ruas(p, a, b, tebal, trans)
+        local d = (b - a).Magnitude
+        if d < 0.02 or trans >= 1 then p.Transparency = 1 return end
+        p.Size = Vector3.new(tebal, tebal, d)
+        p.CFrame = CFrame.lookAt((a + b) / 2, b)
+        p.Transparency = trans
+    end
+
+    local PENDAR -- tekstur cahaya lembut, dibuat sekali lalu disimpan
+    task.spawn(function()
+        while splashGui do task.wait(0.5) end
+        local ambil = getcustomasset or getsynasset
+        if not (ambil and writefile and env.SMBuatPNG) then return end
+        local ok, err = pcall(function()
+            local file = "SMutasi_rt_pendar_v1.png"
+            if not (isfile and isfile(file)) then
+                writefile(file, env.SMBuatPNG(function(_, _, r)
+                    return 225 + 30 * (1 - r), 240 + 15 * (1 - r), 255, 255 * (1 - r) ^ 2
+                end, 256))
+            end
+            PENDAR = ambil(file)
+        end)
+        if not ok then warn("SMutasi pendar:", err) end
+    end)
+
+    -- ===== Gerakan: sudut sendi {angkat ke depan, putar ke kiri, miring} dalam derajat =====
+    local PERAN = {
+        LowerTorso = "Root", UpperTorso = "Waist", Torso = "Waist", Head = "Neck",
+        RightFoot = "RightAnkle", LeftFoot = "LeftAnkle", LeftHand = "LeftWrist",
+        RightUpperArm = "RightShoulder", RightLowerArm = "RightElbow", RightHand = "RightWrist",
+        LeftUpperArm = "LeftShoulder", LeftLowerArm = "LeftElbow",
+        RightUpperLeg = "RightHip", RightLowerLeg = "RightKnee", LeftUpperLeg = "LeftHip", LeftLowerLeg = "LeftKnee",
+        ["Right Arm"] = "RightShoulder", ["Left Arm"] = "LeftShoulder", ["Right Leg"] = "RightHip", ["Left Leg"] = "LeftHip",
+    }
+    local DAFTAR = {"Waist", "Neck", "RightShoulder", "RightElbow", "RightWrist", "LeftShoulder", "LeftElbow",
+        "RightHip", "RightKnee", "LeftHip", "LeftKnee",
+        "Root", "RightAnkle", "LeftAnkle", "LeftWrist"}
+    local SIAP = {Root = {-4, 10}, Waist = {-8, 8}, Neck = {4, -14}, RightShoulder = {25, 10, 14}, RightElbow = {55},
+        RightWrist = {-15}, LeftShoulder = {20, -10, -12}, LeftElbow = {50}, RightHip = {-16, 0, 8}, RightKnee = {-20},
+        RightAnkle = {12}, LeftHip = {30, 0, -8}, LeftKnee = {-36}, LeftAnkle = {8}}
+    -- ancang-ancang: pinggang memutar ke kanan, pedang ditarik rendah ke belakang
+    local ANGKAT = {Root = {-10, -28}, Waist = {-14, -38}, Neck = {10, 52}, RightShoulder = {52, -105, 10},
+        RightElbow = {55}, RightWrist = {-25}, LeftShoulder = {62, -40, -10}, LeftElbow = {70},
+        RightHip = {-30, -15, 14}, RightKnee = {-42}, RightAnkle = {20}, LeftHip = {55, 0, -10},
+        LeftKnee = {-70}, LeftAnkle = {16}}
+    -- tebasan: lengan menyapu mendatar, badan ikut terbawa
+    local TEBAS = {Root = {-14, 30}, Waist = {-12, 42}, Neck = {8, -58}, RightShoulder = {74, 58, 0},
+        RightElbow = {6}, RightWrist = {-10}, LeftShoulder = {-30, -20, -45}, LeftElbow = {20},
+        RightHip = {-42, 10, 10}, RightKnee = {-22}, RightAnkle = {22}, LeftHip = {62, 0, -12},
+        LeftKnee = {-72}, LeftAnkle = {12}}
+    local LANJUT = {Root = {-12, 36}, Waist = {-16, 52}, Neck = {10, -70}, RightShoulder = {55, 88, -8},
+        RightElbow = {22}, RightWrist = {-20}, LeftShoulder = {-36, -20, -50}, LeftElbow = {28},
+        RightHip = {-40, 10, 10}, RightKnee = {-24}, RightAnkle = {22}, LeftHip = {60, 0, -12},
+        LeftKnee = {-70}, LeftAnkle = {12}}
+    local TURUN = {Neck = {4}, Waist = {-3}, RightShoulder = {14, 0, 8}, RightElbow = {24}, RightWrist = {-20},
+        LeftShoulder = {4, 0, -8}, LeftElbow = {14}}
+
+    local function antara(a, b, k)
+        local h = {}
+        for _, n in ipairs(DAFTAR) do
+            local x, y = a[n] or {}, b[n] or {}
+            h[n] = {campur(x[1] or 0, y[1] or 0, k), campur(x[2] or 0, y[2] or 0, k), campur(x[3] or 0, y[3] or 0, k)}
+        end
+        return h
+    end
+    local function spline(a, b, c, d, u)
+        return 0.5 * (2 * b + (c - a) * u + (2 * a - 5 * b + 4 * c - d) * u * u + (3 * b - a - 3 * c + d) * u * u * u)
+    end
+    local function lintasan(kunci, t)
+        local i = 1
+        while i < #kunci - 1 and kunci[i + 1][1] <= t do i = i + 1 end
+        local a, b = kunci[i], kunci[i + 1]
+        local u = klem((t - a[1]) / (b[1] - a[1]))
+        u = u * u * (3 - 2 * u)
+        local p0, p3 = kunci[i - 1] or a, kunci[i + 2] or b
+        local h = {}
+        for _, n in ipairs(DAFTAR) do
+            local v = {}
+            for k = 1, 3 do
+                v[k] = spline((p0[2][n] or {})[k] or 0, (a[2][n] or {})[k] or 0,
+                    (b[2][n] or {})[k] or 0, (p3[2][n] or {})[k] or 0, u)
+            end
+            h[n] = v
+        end
+        return h
+    end
+    local TEBASAN = {{0, SIAP}, {0.35, SIAP}, {T_TEBAS - 0.12, ANGKAT}, {T_TEBAS, ANGKAT},
+        {T_TEBAS + 0.17, TEBAS}, {T_KENA + 0.25, LANJUT}, {T_KENA + 0.75, LANJUT}, {T_JALAN - 0.15, TURUN}, {T_JALAN, TURUN}}
+    local function poseWaktu(t, q)
+        if t < T_JALAN then return lintasan(TEBASAN, t) end
+        local s, c = math.sin(q), math.cos(q)
+        local jalan = {Root = {-3, 5 * s}, Waist = {-4, -9 * s}, Neck = {3, 4 * s},
+            RightShoulder = {14 - 12 * s, 0, 8}, RightElbow = {24}, RightWrist = {-20},
+            LeftShoulder = {30 * s, 0, -7}, LeftElbow = {18 + 14 * math.max(s, 0)},
+            RightHip = {32 * s}, RightKnee = {-6 - 48 * math.max(c, 0)}, RightAnkle = {-10 * s},
+            LeftHip = {-32 * s}, LeftKnee = {-6 - 48 * math.max(-c, 0)}, LeftAnkle = {10 * s}}
+        return antara(TURUN, jalan, halus(T_JALAN, T_JALAN + 0.6, t))
+    end
+
+    -- pegas per sendi: ujung tubuh menyusul belakangan, jadi tidak patah-patah
+    local KAKU = {Root = 260, Waist = 230, Neck = 110, RightShoulder = 420, RightElbow = 260, RightWrist = 180,
+        LeftShoulder = 190, LeftElbow = 130, LeftWrist = 110}
+    local function lentur(simpan, tuju, dt, t)
+        local h = {}
+        for _, n in ipairs(DAFTAR) do
+            local k = KAKU[n] or 300
+            local j = simpan[n]
+            local x = tuju[n] or {}
+            if not j then
+                j = {x = {x[1] or 0, x[2] or 0, x[3] or 0}, v = {0, 0, 0}}
+                simpan[n] = j
+            end
+            local sisa = dt
+            while sisa > 0 do
+                local d = math.min(sisa, 1 / 120)
+                for i = 1, 3 do
+                    j.v[i] = j.v[i] + (((x[i] or 0) - j.x[i]) * k - j.v[i] * 1.7 * math.sqrt(k)) * d
+                    j.x[i] = j.x[i] + j.v[i] * d
+                end
+                sisa = sisa - d
+            end
+            h[n] = {j.x[1], j.x[2], j.x[3]}
+        end
+        local napas = math.sin(t * 2.3)
+        h.Waist[1] = h.Waist[1] + 1.6 * napas
+        h.RightShoulder[3] = h.RightShoulder[3] + 1.2 * napas
+        h.LeftShoulder[3] = h.LeftShoulder[3] - 1.2 * napas
+        return h
+    end
+
+    -- titik terendah kaki, supaya telapak selalu menapak tanah
+    local function dasarKaki(rangka)
+        local y = math.huge
+        for _, n in ipairs(rangka.urutan) do
+            if n.peran and (n.peran:find("Ankle") or n.peran:find("Knee") or n.peran:find("Hip")) then
+                local cf, u = n.part.CFrame, n.part.Size / 2
+                local tinggi = math.abs(cf.RightVector.Y) * u.X + math.abs(cf.UpVector.Y) * u.Y + math.abs(cf.LookVector.Y) * u.Z
+                y = math.min(y, cf.Position.Y - tinggi)
+            end
+        end
+        return y
+    end
+    local function tapakkan(rangka, lantai)
+        local y = dasarKaki(rangka)
+        if y == math.huge then return end
+        local g = Vector3.new(0, lantai - y, 0)
+        rangka.akar.cf = rangka.akar.cf + g
+        rangka.akar.part.CFrame = rangka.akar.cf
+        for _, n in ipairs(rangka.urutan) do
+            n.cf = n.cf + g
+            n.part.CFrame = n.cf
+        end
+    end
+
+    -- rangka karakter: mendukung Motor6D (lama) dan AnimationConstraint (Avatar Joint Upgrade)
+    local function susunRangka(model, akar)
+        local sambung, las = {}, {}
+        for _, o in ipairs(model:GetDescendants()) do
+            if o:IsA("Motor6D") then
+                if o.Part0 and o.Part1 then table.insert(sambung, {o.Part0, o.Part1, o.C0, o.C1}) end
+            elseif o:IsA("AnimationConstraint") then
+                local a0, a1 = o.Attachment0, o.Attachment1
+                if a0 and a1 then table.insert(sambung, {a0.Parent, a1.Parent, a0.CFrame, a1.CFrame}) end
+            elseif o:IsA("Weld") or o:IsA("ManualWeld") or o:IsA("WeldConstraint") then
+                if o.Part0 and o.Part1 then table.insert(las, {o.Part0, o.Part1}) end
+            elseif o:IsA("RigidConstraint") then
+                local a0, a1 = o.Attachment0, o.Attachment1
+                if a0 and a1 then table.insert(las, {a0.Parent, a1.Parent}) end
+            end
+        end
+        local rangka = {akar = {part = akar, dasar = CFrame.new(), cf = akar.CFrame}, urutan = {}}
+        local simpul, antre, i = {[akar] = rangka.akar}, {akar}, 1
+        while antre[i] do
+            local p = antre[i]
+            i += 1
+            for _, s in ipairs(sambung) do
+                local a, b, c0, c1 = s[1], s[2], s[3], s[4]
+                if b == p then a, b, c0, c1 = b, a, c1, c0 end
+                if a == p and not simpul[b] then
+                    local rel = c0 * c1:Inverse()
+                    local n = {part = b, induk = simpul[p], pivot = c0.Position, rel = rel,
+                        dasar = simpul[p].dasar * (rel - rel.Position), peran = PERAN[b.Name]}
+                    simpul[b] = n
+                    table.insert(rangka.urutan, n)
+                    table.insert(antre, b)
+                end
+            end
+        end
+        -- bagian yang hanya dilas (rambut, topi, dll.)
+        local function tempel(part, induk)
+            local n = {part = part, induk = induk, rel = induk.part.CFrame:ToObjectSpace(part.CFrame), dasar = induk.dasar}
+            simpul[part] = n
+            table.insert(rangka.urutan, n)
+        end
+        local berubah = true
+        while berubah do
+            berubah = false
+            for _, w in ipairs(las) do
+                if simpul[w[1]] and not simpul[w[2]] then tempel(w[2], simpul[w[1]]); berubah = true
+                elseif simpul[w[2]] and not simpul[w[1]] then tempel(w[1], simpul[w[2]]); berubah = true end
+            end
+        end
+        for _, p in ipairs(model:GetDescendants()) do
+            if p:IsA("BasePart") and not simpul[p] then
+                local dekat, jarak = rangka.akar, math.huge
+                for q, n in pairs(simpul) do
+                    local d = (q.Position - p.Position).Magnitude
+                    if d < jarak then dekat, jarak = n, d end
+                end
+                tempel(p, dekat)
+            end
+        end
+        return rangka
+    end
+
+    local function pasangPose(rangka, cfAkar, pose)
+        rangka.akar.cf, rangka.akar.part.CFrame = cfAkar, cfAkar
+        for _, n in ipairs(rangka.urutan) do
+            local s = n.peran and pose[n.peran]
+            if s then
+                local R = CFrame.Angles(0, math.rad(s[2] or 0), 0) * CFrame.Angles(math.rad(s[1] or 0), 0, 0)
+                    * CFrame.Angles(0, 0, math.rad(s[3] or 0))
+                local P = n.induk.dasar
+                n.cf = n.induk.cf * CFrame.new(n.pivot) * (P:Inverse() * R * P) * CFrame.new(-n.pivot) * n.rel
+            else
+                n.cf = n.induk.cf * n.rel
+            end
+            n.part.CFrame = n.cf
+        end
+    end
+
+    -- ===== Pedang (dibuat skrip, jadi tidak perlu punya pedang di game) =====
+    local function buatPedang(folder)
+        local daftar = {}
+        local function p(ukuran, cf, warna, bahan, kelas)
+            local x = bagian(folder, warna, bahan, kelas)
+            x.Size, x.Transparency = ukuran, 0
+            table.insert(daftar, {part = x, rel = cf})
+            return x
+        end
+        local perak, Logam = Color3.fromRGB(205, 215, 228), Enum.Material.Metal
+        local bilah = p(Vector3.new(0.12, 0.45, 3.6), CFrame.new(0, 0, -2.3), perak, Logam)
+        p(Vector3.new(0.22, 0.22, 1), CFrame.new(0, 0, 0.15), Color3.fromRGB(45, 30, 28), Enum.Material.Fabric)
+        p(Vector3.new(0.3, 1.1, 0.22), CFrame.new(0, 0, -0.42), Color3.fromRGB(230, 180, 60), Logam)
+        p(Vector3.new(0.14, 0.07, 3.6), CFrame.new(0, 0.26, -2.3), BIRU)
+        p(Vector3.new(0.12, 0.225, 0.45), CFrame.new(0, 0.1125, -4.325), perak, Logam, "WedgePart")
+        p(Vector3.new(0.12, 0.225, 0.45), CFrame.new(0, -0.1125, -4.325) * CFrame.Angles(0, 0, math.pi), perak, Logam, "WedgePart")
+        local a0 = bikin("Attachment", {Position = Vector3.new(0, 0, 1.6)}, bilah)
+        local a1 = bikin("Attachment", {Position = Vector3.new(0, 0, -2.1)}, bilah)
+        local jejak = bikin("Trail", {Attachment0 = a0, Attachment1 = a1, Lifetime = 0.22, LightEmission = 1,
+            Enabled = false, MinLength = 0.05, Color = ColorSequence.new(TERANG, BIRU),
+            Transparency = NumberSequence.new(0.1, 1)}, bilah)
+        return daftar, jejak
+    end
+
+    -- ===== Retakan: isi putih, tepi gelap, retak rambut, pendar, percikan =====
+    local N = 16
+    local function buatRetakan(folder)
+        local r = {titik = {}, isi = {}, tepi = {}, rambut = {}}
+        for i = 0, N do
+            local ujung = i == 0 or i == N
+            r.titik[i] = {x = ujung and 0 or (math.random() - 0.5) * 1.2, ki = 0.5 + math.random(), ka = 0.5 + math.random()}
+        end
+        local gelap = Color3.fromRGB(28, 12, 46)
+        for i = 1, N do
+            r.isi[i] = {duaBaji(folder), duaBaji(folder)}
+            r.tepi[i] = {bagian(folder, gelap, Enum.Material.SmoothPlastic), bagian(folder, gelap, Enum.Material.SmoothPlastic)}
+        end
+        for i = 1, 12 do
+            local c = {i = math.random(2, N - 2), sisi = i % 2 == 0 and 1 or -1, ruas = {}}
+            local x, y = 0, 0
+            for j = 1, 3 do
+                local nx, ny = x + c.sisi * (0.35 + math.random() * 0.7), y + (math.random() - 0.5) * 1.4
+                c.ruas[j] = {x0 = x, y0 = y, x1 = nx, y1 = ny, p = bagian(folder, TERANG)}
+                x, y = nx, ny
+            end
+            r.rambut[i] = c
+        end
+        r.halo = {bagian(folder, TERANG), bagian(folder, TERANG)}
+        for _, h in ipairs(r.halo) do bikin("SpecialMesh", {MeshType = Enum.MeshType.Sphere}, h) end
+        r.sumber = bagian(folder, TERANG)
+        if PENDAR then
+            local papan = bikin("BillboardGui", {LightInfluence = 0, Size = UDim2.fromScale(1, 1)}, r.sumber)
+            r.pendar = bikin("ImageLabel", {Image = PENDAR, BackgroundTransparency = 1, ImageTransparency = 1,
+                Size = UDim2.fromScale(1, 1)}, papan)
+        end
+        r.lampu = bikin("PointLight", {Range = 36, Brightness = 0, Color = TERANG}, r.sumber)
+        r.percik = bikin("ParticleEmitter", {Rate = 0, Lifetime = NumberRange.new(0.5, 1.1), Speed = NumberRange.new(2, 7),
+            SpreadAngle = Vector2.new(180, 180), LightEmission = 1, Color = ColorSequence.new(TERANG, BIRU),
+            Size = NumberSequence.new(0.45, 0)}, r.sumber)
+        return r
+    end
+
+    local function lebarRetak(t)
+        if t < T_KENA then return 0, 0, 1 end
+        local w = 0.05
+            + 0.35 * halus(T_KENA + 0.4, T_KENA + 0.55, t) -- melebar sedikit demi sedikit
+            + 0.45 * halus(T_KENA + 0.9, T_KENA + 1.05, t)
+            + 0.55 * halus(T_KENA + 1.4, T_KENA + 1.55, t)
+            + 0.9 * halus(T_JALAN, T_PUTIH - 1.2, t)
+            + 7 * halus(T_PUTIH - 1.2, T_PUTIH, t) ^ 2     -- menelan layar
+        return w, halus(T_KENA, T_KENA + 0.22, t), 1 + 0.5 * halus(T_PUTIH - 1.6, T_PUTIH, t)
+    end
+
+    local function aturRetakan(r, pusat, normal, w, muncul, tinggi, t)
+        local kanan = ATAS:Cross(normal).Unit
+        local H, ada = 7.5 * tinggi, muncul > 0
+        local L, R = {}, {}
+        for i = 0, N do
+            local u = 0.5 + math.max(-muncul / 2, math.min(muncul / 2, i / N - 0.5))
+            local profil = math.abs(math.sin(math.pi * u)) ^ 0.7
+            local p = r.titik[i]
+            local getar = 1 + 0.25 * math.noise(i * 1.7, t * 9)
+            local tengah = pusat + kanan * (p.x * math.min(1, 0.35 + w)) + ATAS * ((u - 0.5) * H)
+            L[i] = tengah - kanan * (w * profil * p.ki * getar)
+            R[i] = tengah + kanan * (w * profil * p.ka * getar)
+        end
+        local mundur, lebih = normal * -0.05, kanan * 0.1
+        for i = 1, N do
+            if ada then
+                segitiga(r.isi[i][1], L[i - 1], R[i - 1], R[i], 0)
+                segitiga(r.isi[i][2], L[i - 1], R[i], L[i], 0)
+            end
+            ruas(r.tepi[i][1], L[i - 1] - lebih + mundur, L[i] - lebih + mundur, 0.17, ada and 0 or 1)
+            ruas(r.tepi[i][2], R[i - 1] + lebih + mundur, R[i] + lebih + mundur, 0.17, ada and 0 or 1)
+        end
+        local panjang = klem((w - 0.1) / 1.4) * muncul
+        for _, c in ipairs(r.rambut) do
+            local pangkal = c.sisi > 0 and R[c.i] or L[c.i]
+            for j, s in ipairs(c.ruas) do
+                local k = klem(panjang * 3 - (j - 1))
+                local a = pangkal + kanan * s.x0 + ATAS * s.y0
+                local b = a:Lerp(pangkal + kanan * s.x1 + ATAS * s.y1, k)
+                ruas(s.p, a, b, 0.11 - j * 0.025, k > 0 and 0 or 1)
+            end
+        end
+        for i, h in ipairs(r.halo) do
+            h.Size = Vector3.new(w * (i == 1 and 3 or 5.5) + 0.6, H * (i == 1 and 1.05 or 1.3) * muncul + 0.1, 0.1)
+            h.CFrame = CFrame.lookAt(pusat - normal * (0.3 + i * 0.1), pusat + normal)
+            h.Transparency = ada and not r.pendar and (i == 1 and 0.85 or 0.93) or 1
+        end
+        if r.pendar then
+            r.pendar.Parent.Size = UDim2.fromScale(w * 6 + 4, H * 1.5 * muncul + 0.1)
+            r.pendar.ImageTransparency = ada and 1 - 0.85 * klem(0.3 + w) or 1
+        end
+        r.sumber.Size = Vector3.new(0.4, math.max(H * muncul * 0.8, 0.05), 0.4)
+        r.sumber.CFrame = CFrame.lookAt(pusat, pusat + normal)
+        r.lampu.Brightness = ada and 1 + 5 * klem(w / 2) or 0
+        r.percik.Rate = ada and 12 + 60 * klem(w / 2.5) or 0
+    end
+
+    -- gelombang tebasan berbentuk bulan sabit, melesat ke titik retakan
+    local function aturGelombang(g, ctx, t)
+        local k = (t - T_TEBAS - 0.1) / (T_KENA - T_TEBAS - 0.1)
+        if k <= 0 or k >= 1 then
+            for _, s in ipairs(g) do
+                for _, w in ipairs(s) do w[1].Transparency, w[2].Transparency = 1, 1 end
+            end
+            return
+        end
+        local F = ctx.F
+        local pusat = (ctx.awal + F * 2 + ATAS * 0.2):Lerp(ctx.retak, k * k)
+        local KANAN = F:Cross(ATAS).Unit
+        local R = 2 + 2.6 * k
+        local luar, dalam = {}, {}
+        for i = 0, #g do
+            local a = math.rad(-80 + i * 160 / #g)
+            luar[i] = pusat + F * (math.cos(a) * R * 0.55) + KANAN * (math.sin(a) * R) + ATAS * (math.sin(a) * R * 0.18)
+            dalam[i] = luar[i] - F * (1.4 * math.max(math.cos(a * 9 / 7), 0))
+        end
+        for i, s in ipairs(g) do
+            segitiga(s[1], luar[i - 1], dalam[i - 1], dalam[i], 0.15)
+            segitiga(s[2], luar[i - 1], dalam[i], luar[i], 0.15)
+        end
+    end
+
+    -- ===== Lapisan layar: pendar, sinar, bar sinematik, kilat putih =====
+    local function buatLayar()
+        local sg = Instance.new("ScreenGui")
+        sg.Name, sg.IgnoreGuiInset, sg.DisplayOrder, sg.ResetOnSpawn = "SMutasiRetakan", true, 2001, false
+        sg.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
+        pcall(function() sg.ScreenInsets = Enum.ScreenInsets.None end)
+        sg.Parent = gethui and gethui() or game:GetService("CoreGui")
+        local function kotak(z, warna, trans, jangkar)
+            return bikin("Frame", {BorderSizePixel = 0, AnchorPoint = jangkar or Vector2.new(0.5, 0.5),
+                BackgroundColor3 = warna, BackgroundTransparency = trans, ZIndex = z}, sg)
+        end
+        local l = {sg = sg, bulat = {}, sinar = {}}
+        for i = 1, PENDAR and 2 or 4 do
+            if PENDAR then
+                l.bulat[i] = bikin("ImageLabel", {Image = PENDAR, BackgroundTransparency = 1, ImageTransparency = 1,
+                    AnchorPoint = Vector2.new(0.5, 0.5), ZIndex = 2}, sg)
+            else
+                l.bulat[i] = kotak(2, TERANG, 1)
+                bikin("UICorner", {CornerRadius = UDim.new(0.5, 0)}, l.bulat[i])
+            end
+        end
+        for i = 1, 12 do
+            l.sinar[i] = kotak(3, TERANG, 1)
+            bikin("UIGradient", {Transparency = NumberSequence.new(0, 1)}, l.sinar[i])
+        end
+        l.putih = kotak(10, TERANG, 1, Vector2.new(0, 0))
+        l.putih.Size = UDim2.fromScale(1, 1)
+        l.barAtas = kotak(12, Color3.new(0, 0, 0), 0, Vector2.new(0, 0))
+        l.barBawah = kotak(12, Color3.new(0, 0, 0), 0, Vector2.new(0, 1))
+        l.barBawah.Position = UDim2.fromScale(0, 1)
+        l.teks = bikin("TextLabel", {AnchorPoint = Vector2.new(0, 1), Position = UDim2.fromScale(0, 1),
+            BackgroundTransparency = 1, Text = "ketuk untuk lewati", Font = Enum.Font.GothamMedium,
+            TextSize = 13, TextColor3 = Color3.fromRGB(170, 170, 180), ZIndex = 13}, sg)
+        l.ketuk = bikin("TextButton", {Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, Text = "", ZIndex = 14}, sg)
+        return l
+    end
+    local function aturBar(l, tinggi)
+        l.barAtas.Size, l.barBawah.Size = UDim2.new(1, 0, 0, tinggi), UDim2.new(1, 0, 0, tinggi)
+        l.teks.Size = UDim2.new(1, 0, 0, tinggi)
+    end
+    local function aturLayar(l, kam, pusat, w, muncul, t)
+        local besar = l.sg.AbsoluteSize
+        if besar.X < 1 then besar = kam.ViewportSize end
+        local v = kam:WorldToViewportPoint(pusat)
+        local sisi = math.min(besar.X, besar.Y)
+        local kuat = (v.Z > 0 and muncul > 0) and klem(0.12 + w / 2.6) or 0
+        for i, o in ipairs(l.bulat) do
+            local tekstur = o:IsA("ImageLabel")
+            local d = sisi * (tekstur and (i == 1 and 0.75 or 1.6) or 0.12 + 0.17 * i) * (0.5 + kuat)
+            o.Position, o.Size = UDim2.fromOffset(v.X, v.Y), UDim2.fromOffset(d * 0.7, d)
+            if tekstur then
+                o.ImageTransparency = 1 - (i == 1 and 0.45 or 0.3) * kuat
+            else
+                o.BackgroundTransparency = 1 - 0.09 * kuat
+            end
+        end
+        local dekat = halus(T_JALAN + 0.1, T_JALAN + 1.7, t) -- sinar diredam saat karakter di depan
+        for i, o in ipairs(l.sinar) do
+            local a = math.rad(i * 30 + t * 9)
+            local pjg = sisi * (0.25 + 0.55 * kuat) * (0.7 + 0.6 * math.abs(math.noise(i * 2.3, t * 1.7)))
+            local jari = sisi * 0.07 + pjg / 2
+            o.Position = UDim2.fromOffset(v.X + math.cos(a) * jari, v.Y + math.sin(a) * jari)
+            o.Size = UDim2.fromOffset(pjg, 2 + 9 * kuat * (i % 3 + 1) / 3)
+            o.Rotation = math.deg(a)
+            o.BackgroundTransparency = 1 - 0.5 * kuat * (1 - 0.6 * dekat)
+        end
+        local kilat = t >= T_KENA and math.exp(-(t - T_KENA) * 9) * 0.75 or 0
+        l.putih.BackgroundTransparency = 1 - math.max(kilat, halus(T_PUTIH - 0.9, T_PUTIH, t))
+        aturBar(l, besar.Y * 0.1 * halus(0, 0.5, t))
+    end
+
+    -- ===== Kamera: samping (karakter kanan, retakan kiri) -> belakang (keduanya di tengah) =====
+    local function guncang(t)
+        local g = 0.12 * halus(T_PUTIH - 1.4, T_PUTIH, t)
+        for i, s in ipairs({T_KENA, T_KENA + 0.4, T_KENA + 0.9, T_KENA + 1.4}) do
+            if t >= s then g += math.exp(-(t - s) * 10) * (i == 1 and 0.7 or 0.35) end
+        end
+        return g
+    end
+    local function kameraWaktu(ctx, t, s)
+        local c = ctx.awal + ctx.F * math.min(s, JARAK - 2.5)
+        local m = halus(T_JALAN - 0.3, T_JALAN + 1.8, t)
+        local a = m * math.pi / 2
+        local arah = ctx.sisi * math.cos(a) - ctx.F * math.sin(a)
+        local pivot = ctx.fokus:Lerp(c + ATAS * 0.5, m)
+        local dekat = 1 - 0.18 * halus(T_KENA + 1, T_JALAN - 1, t) * (1 - m)
+        local pos = pivot + arah * (campur(ctx.d, ctx.dBelakang, m) * dekat) + ATAS * campur(1.2, 2, m)
+        local lihat = ctx.fokus:Lerp(c + ATAS * 0.6, m)
+        -- saat diayun: sudut rendah mendongak ke sabit
+        local r = 1 - halus(T_TEBAS + 0.5, T_TEBAS + 1.3, t)
+        if r > 0 then
+            pos = pos:Lerp(ctx.awal + ctx.sisi * 9 - ctx.F * 3 - ATAS * 1.5, r)
+            lihat = lihat:Lerp(ctx.awal + ATAS * 3.5, r)
+        end
+        return CFrame.lookAt(pos, lihat), campur(ctx.fov, 52, m)
+    end
+
+    local function terhalang(dari, ke, params)
+        for _ = 1, 6 do
+            local kena = workspace:Raycast(dari, ke - dari, params)
+            if not kena then return false end
+            if kena.Instance.Transparency < 0.9 then return true end
+            params:AddToFilter(kena.Instance) -- lewati kotak zona yang tak terlihat
+        end
+        return true
+    end
+    -- cari arah yang lapang untuk retakan dan kamera
+    local function pilihArah(akar, kar, d)
+        local lihat = akar.CFrame.LookVector
+        lihat = Vector3.new(lihat.X, 0, lihat.Z)
+        lihat = lihat.Magnitude > 0.1 and lihat.Unit or Vector3.new(0, 0, -1)
+        local params = RaycastParams.new()
+        params.FilterType = Enum.RaycastFilterType.Exclude
+        params.FilterDescendantsInstances = {kar}
+        local asal = akar.Position + ATAS * 1.5
+        for _, sudut in ipairs({0, 45, -45, 90, -90, 135, -135, 180}) do
+            local F = CFrame.Angles(0, math.rad(sudut), 0) * lihat
+            local fokus = asal + F * (JARAK / 2)
+            if not terhalang(asal, asal + F * (JARAK + 1), params)
+                and not terhalang(fokus, fokus + ATAS:Cross(F) * d, params) then
+                return F
+            end
+        end
+        return lihat
+    end
+
+    -- ===== Karakter asli: disembunyikan di layarmu selama adegan =====
+    -- ===== Hewan tunggangan: tidak ikut disalin, disembunyikan selama adegan =====
+    local BADAN = {}
+    for _, n in ipairs({"HumanoidRootPart", "Head", "Torso", "Left Arm", "Right Arm", "Left Leg", "Right Leg",
+        "UpperTorso", "LowerTorso", "LeftUpperArm", "LeftLowerArm", "LeftHand", "RightUpperArm", "RightLowerArm",
+        "RightHand", "LeftUpperLeg", "LeftLowerLeg", "LeftFoot", "RightUpperLeg", "RightLowerLeg", "RightFoot"}) do
+        BADAN[n] = true
+    end
+    local function cariTunggangan(kar)
+        local hasil, sudah = {}, {}
+        local function tambah(o)
+            if o and not sudah[o] then sudah[o] = true; table.insert(hasil, o) end
+        end
+        local function kecil(m) return m:GetExtentsSize().Magnitude < 40 end
+        local function dariLuar(part)
+            if not part or part:IsDescendantOf(kar) then return end
+            local m = part:FindFirstAncestorWhichIsA("Model")
+            if m and m ~= workspace and kecil(m) then
+                while m.Parent and m.Parent ~= workspace and m.Parent:IsA("Model") and kecil(m.Parent) do m = m.Parent end
+                if not game:GetService("Players"):GetPlayerFromCharacter(m) then tambah(m) end
+            elseif not part.Anchored then
+                tambah(part)
+            end
+        end
+        -- 1) model di dalam karakter
+        for _, o in ipairs(kar:GetChildren()) do
+            if o:IsA("Model") and o:FindFirstChildWhichIsA("BasePart", true) and o:GetExtentsSize().Magnitude > 3 then
+                tambah(o)
+            end
+        end
+        local akar = kar:FindFirstChild("HumanoidRootPart")
+        if not akar then return hasil end
+        -- 2) tersambung weld / motor, atau sedang diduduki
+        for _, p in ipairs(akar:GetConnectedParts(true)) do dariLuar(p) end
+        local hum = kar:FindFirstChildOfClass("Humanoid")
+        if hum then dariLuar(hum.SeatPart) end
+        -- 3) tidak tersambung: model hewan yang ada tepat di bawah badan
+        local saring = OverlapParams.new()
+        saring.FilterType, saring.FilterDescendantsInstances = Enum.RaycastFilterType.Exclude, {kar}
+        for _, p in ipairs(workspace:GetPartBoundsInBox(akar.CFrame * CFrame.new(0, -2, 0), Vector3.new(2, 3, 2), saring)) do
+            local m = p:FindFirstAncestorWhichIsA("Model")
+            if m and m ~= workspace and (m:FindFirstChildWhichIsA("Humanoid", true)
+                or m:FindFirstChildWhichIsA("AnimationController", true)) then
+                dariLuar(p)
+            end
+        end
+        return hasil
+    end
+    local function buangTunggangan(model)
+        for _, o in ipairs(model:GetChildren()) do
+            if (o:IsA("BasePart") and not BADAN[o.Name])
+                or (o:IsA("Model") and o:FindFirstChildWhichIsA("BasePart", true) and o:GetExtentsSize().Magnitude > 3) then
+                o:Destroy()
+            end
+        end
+    end
+
+    local function sembunyiAsli(ctx)
+        local k = player.Character
+        if not k then return end
+        if k ~= ctx.kCache or os.clock() > ctx.segar then
+            ctx.kCache, ctx.segar, ctx.asliPart = k, os.clock() + 0.5, {}
+            for _, o in ipairs(k:GetDescendants()) do
+                if o:IsA("BasePart") or o:IsA("Decal") then table.insert(ctx.asliPart, o) end
+            end
+            local h = k:FindFirstChildOfClass("Humanoid")
+            if h and ctx.nama[h] == nil then
+                ctx.nama[h] = h.DisplayDistanceType
+                h.DisplayDistanceType = Enum.HumanoidDisplayDistanceType.None
+            end
+        end
+        for _, o in ipairs(ctx.asliPart) do o.LocalTransparencyModifier = 1 end
+        if os.clock() > (ctx.cekHewan or 0) then
+            ctx.cekHewan, ctx.hewan = os.clock() + 0.25, ctx.hewan or {}
+            for _, m in ipairs(cariTunggangan(k)) do
+                if m:IsA("BasePart") then ctx.hewan[m] = true end
+                for _, o in ipairs(m:GetDescendants()) do
+                    if o:IsA("BasePart") or o:IsA("Decal") then ctx.hewan[o] = true end
+                end
+            end
+        end
+        for o in pairs(ctx.hewan) do o.LocalTransparencyModifier = 1 end
+    end
+    local function sembunyiGui(ctx)
+        ctx.gui = ctx.gui or {}
+        local function tutup(induk, semua)
+            if not induk then return end
+            for _, o in ipairs(induk:GetChildren()) do
+                if o:IsA("ScreenGui") and o.Enabled and o.Name ~= "SMutasiRetakan" and (semua or o.Name:sub(1, 7) == "SMutasi") then
+                    o.Enabled = false
+                    table.insert(ctx.gui, o)
+                end
+            end
+        end
+        tutup(player:FindFirstChildOfClass("PlayerGui"), true)
+        tutup(gethui and gethui() or game:GetService("CoreGui"), false)
+    end
+
+    local function matikan(ctx)
+        if not RESPAWN or ctx.mati then return end
+        ctx.mati = true
+        local h = ctx.kar:FindFirstChildOfClass("Humanoid")
+        if h and h.Health > 0 then
+            h.Health = 0
+            ctx.kar:BreakJoints()
+        end
+    end
+
+    local function jarakJalan(t)
+        local maju = 0.9 * halus(T_TEBAS, T_TEBAS + 0.25, t)
+        local u = klem((t - T_JALAN) / (T_PUTIH - 0.15 - T_JALAN))
+        return maju + (u + u * u * (3 - 2 * u)) / 2 * (JARAK + 1.5 - 0.9)
+    end
+
+    -- ===== Pembuka: bilah energi berlapis, lingkaran rune, lalu tersedot ke pedang =====
+    local PRA = 5.6
+    -- {muncul, kanan, tinggi, belakang, panjang, lebar, miring}
+    local BILAH = {{0.5, 5.5, 6.0, 1, 5.5, 0.85, -68}, {1.0, -4.8, 6.2, 2, 8, 1.2, 40}, {1.5, 6.2, 1.8, 1, 6.5, 0.95, 28},
+        {1.9, -6.5, 2.2, 0, 6, 0.9, -68}, {2.3, 2.8, 4.8, 5, 4, 0.65, -75}, {2.8, -0.5, 9.0, 3, 15, 1.9, -6}}
+    local UNGUE, ROSA = Color3.fromRGB(135, 45, 255), Color3.fromRGB(255, 35, 90)
+    local N = 10
+
+    local function susunPra(ctx)
+        local f = bikin("Folder", {Name = "Pra"}, ctx.folder)
+        local d = (ctx.F * 0.85 + ctx.sisi * 0.5).Unit
+        local p = {f = f, d = d, kanan = (-d):Cross(ATAS).Unit, bilah = {}, serpih = {}, rune = {}, kejut = {}, percik = {}}
+        local function garisNeon(warna) return bagian(f, warna) end
+        for i, b in ipairs(BILAH) do
+            local o = {data = b, pendar = {}, isi = {}, tepi = {}, arus = {}, kunci = ""}
+            for n = 1, N * 2 do
+                o.pendar[n] = {bagian(f, ROSA, nil, "WedgePart"), bagian(f, ROSA, nil, "WedgePart")}
+                o.isi[n] = {bagian(f, Color3.fromRGB(38, 0, 32), Enum.Material.SmoothPlastic, "WedgePart"),
+                    bagian(f, Color3.fromRGB(38, 0, 32), Enum.Material.SmoothPlastic, "WedgePart")}
+                o.tepi[n] = garisNeon(Color3.fromRGB(255, 120, 150))
+            end
+            for n, warna in ipairs({UNGUE, ROSA, Color3.fromRGB(255, 220, 240)}) do
+                o.arus[n] = {}
+                for m = 1, N do o.arus[n][m] = garisNeon(warna) end
+            end
+            p.bilah[i] = o
+        end
+        for i = 1, 56 do p.serpih[i] = {p = garisNeon(i % 3 == 0 and ROSA or UNGUE), a = math.random() * 6.28,
+            r = 2.5 + math.random() * 8, y = math.random() * 8 - 2.5, q = math.random(), u = 0.15 + math.random() * 0.35} end
+        for i = 1, 72 do p.rune[i] = garisNeon(i <= 48 and ROSA or UNGUE) end
+        for i = 1, 28 do p.kejut[i] = garisNeon(Color3.fromRGB(255, 190, 215)) end
+        for i = 1, 24 do p.percik[i] = {p = garisNeon(i % 2 == 0 and TERANG or ROSA),
+            d = Vector3.new(math.random() - 0.5, math.random() - 0.5, math.random() - 0.5).Unit, l = 1.5 + math.random() * 4} end
+        local lampu = bagian(f, ROSA)
+        p.lampu = bikin("PointLight", {Color = ROSA, Range = 18, Brightness = 0}, lampu)
+        lampu.Position = ctx.awal - ctx.F * 0.5 + ATAS * 2
+        ctx.pra = p
+    end
+
+    -- bentuk satu bilah: k = besar (0..1), tarik = tersedot ke pedang (0..1)
+    local function bentukBilah(ctx, o, i, k, tarik, t)
+        local p, b = ctx.pra, o.data
+        local pusat = ctx.awal + p.kanan * b[2] + ATAS * (b[3] + math.sin(t * 1.7 + i) * 0.18 * (1 - tarik)) - p.d * b[4]
+        pusat = pusat:Lerp(ctx.tangan.cf.Position, tarik)
+        local a = math.rad(b[7] + tarik * 220)
+        local u = p.kanan * math.cos(a) + ATAS * math.sin(a)
+        local v = ATAS * math.cos(a) - p.kanan * math.sin(a)
+        local ukur = k * (1 - tarik)
+        local function titik(x, arah, maju)
+            local lengkung = math.sin(math.pi * klem(x))
+            return pusat + u * ((x - 0.5) * b[5] * ukur) + v * (lengkung * b[6] * ukur * (0.4 + arah)) + p.d * (maju or 0)
+        end
+        local ada = ukur > 0.03
+        -- badan hanya dihitung ulang saat bentuknya berubah (hemat di HP)
+        local kunci = string.format("%.2f %.2f", ukur, pusat.Y)
+        if kunci ~= o.kunci then
+            o.kunci = kunci
+            for n = 0, N - 1 do
+                local x0, x1 = n / N, (n + 1) / N
+                for sisi = 1, 2 do
+                    local arah = sisi == 1 and 1 or -1
+                    local j = n * 2 + sisi
+                    local m0, m1 = titik(x0, 0), titik(x1, 0)
+                    local e0, e1 = titik(x0, arah), titik(x1, arah)
+                    local l0, l1 = titik(x0, arah * 1.45, -0.12), titik(x1, arah * 1.45, -0.12)
+                    segitiga(o.isi[j], m0, m1, sisi == 1 and e0 or e1, ada and 0 or 1)
+                    segitiga(o.pendar[j], e0, e1, sisi == 1 and l0 or l1, ada and 0.72 or 1)
+                    ruas(o.tepi[j], e0, e1, 0.1, ada and 0 or 1)
+                end
+            end
+        end
+        -- arus energi mengalir di dalam bilah
+        for s, daftar in ipairs(o.arus) do
+            local geser = t * (0.9 + s * 0.35) + s * 2.1 + i
+            for n = 1, N do
+                local x0, x1 = (n - 1) / N, n / N
+                local function y(x) return math.sin(x * (5 + s) - geser * 3) * 0.5 end
+                local nyala = math.sin(x0 * 6.28 - geser * 4)
+                ruas(daftar[n], titik(x0, y(x0), 0.1), titik(x1, y(x1), 0.1), s == 3 and 0.04 or 0.11,
+                    (ada and nyala > -0.3) and (0.1 + 0.5 * (1 - klem(nyala))) or 1)
+            end
+        end
+    end
+
+    local function lingkar(daftar, dari, n, pusat, r, putar, tebal, trans, lewat)
+        for i = 1, n do
+            local a0 = putar + (i - 1) / n * 6.2832
+            local a1 = a0 + 6.2832 / n * (lewat or 1)
+            ruas(daftar[dari + i], pusat + Vector3.new(math.cos(a0) * r, 0, math.sin(a0) * r),
+                pusat + Vector3.new(math.cos(a1) * r, 0, math.sin(a1) * r), tebal, trans)
+        end
+    end
+
+    local function bingkaiPra(ctx, t, kam)
+        local p = ctx.pra
+        local sedot = halus(4.1, 5.15, t)
+        for i, o in ipairs(p.bilah) do
+            local m = o.data[1]
+            local muncul = halus(m, m + 0.35, t)
+            local lentur = muncul + math.sin(math.pi * klem((t - m) / 0.5)) * 0.16
+            bentukBilah(ctx, o, i, lentur, halus(4.1 + i * 0.09, 4.75 + i * 0.09, t), t)
+        end
+        -- lingkaran rune di lantai
+        local tanah = Vector3.new(ctx.awal.X, ctx.lantai + 0.08, ctx.awal.Z)
+        local buka = halus(0.1, 0.9, t)
+        local tr = klem(1 - buka * (1 - halus(4.9, 5.5, t)))
+        lingkar(p.rune, 0, 32, tanah, 6 * buka, t * 0.6, 0.12, tr)
+        lingkar(p.rune, 32, 16, tanah, 4.6 * buka, -t * 1.1, 0.28, tr, 0.45)
+        lingkar(p.rune, 48, 24, tanah, 7.4 * buka, -t * 0.35, 0.07, tr, 0.6)
+        -- gelombang kejut tiap bilah muncul
+        local umur = 1
+        for _, b in ipairs(BILAH) do
+            if t >= b[1] then umur = (t - b[1]) / 0.45 end
+        end
+        if t >= 5.15 then umur = (t - 5.15) / 0.45 end
+        local q = klem(umur)
+        lingkar(p.kejut, 0, 28, tanah + ATAS * 0.1, 1 + 13 * (1 - (1 - q) ^ 3), 0, 0.3 * (1 - q) + 0.02, q)
+        -- serpihan energi naik berputar, lalu tersedot ke pedang
+        local tangan = ctx.tangan.cf.Position
+        for _, h in ipairs(p.serpih) do
+            local naik = (h.q + t * h.u) % 1
+            local a = h.a + t * 0.5 + sedot * 3
+            local pos = ctx.awal + Vector3.new(math.cos(a) * h.r, h.y + naik * 4, math.sin(a) * h.r)
+            pos = pos:Lerp(tangan, sedot * sedot)
+            local arah = sedot > 0.05 and (tangan - pos) or ATAS
+            arah = arah.Magnitude > 0.05 and arah.Unit or ATAS
+            ruas(h.p, pos, pos + arah * (0.35 + h.u * 1.6), 0.07, t > 5.15 and 1 or klem(1 - math.sin(math.pi * naik)))
+        end
+        -- percikan saat pedang dicabut
+        local x = klem((t - 5.15) / 0.4)
+        for _, h in ipairs(p.percik) do
+            local jauh = h.l * (1 - (1 - x) ^ 3)
+            ruas(h.p, tangan + h.d * jauh * 0.4, tangan + h.d * jauh, 0.09 * (1 - x) + 0.01, t >= 5.15 and x or 1)
+        end
+        p.lampu.Brightness = 1 + 3 * sedot
+
+        local layar = kam.ViewportSize
+        local jauh = 15 * math.max(1, 0.8 / (layar.X / math.max(layar.Y, 1)))
+        local dekat = halus(4.0, 5.3, t)
+        local arah = CFrame.Angles(0, math.rad(campur(-22, 12, halus(0, 4.6, t))), 0) * p.d
+        local pos = ctx.awal + arah * campur(jauh - t * 0.35, 7.5, dekat) + ATAS * campur(-0.5, 0.9, dekat)
+        local g = t >= 5.15 and math.exp(-(t - 5.15) * 9) * 0.25 or 0
+        local mulus = halus(0, 0.6, t)
+        local cf = CFrame.lookAt(pos, ctx.awal + ATAS * campur(2.6, 0.4, dekat))
+            * CFrame.new(math.noise(t * 25, 1) * g, math.noise(t * 25, 7) * g, 0)
+        kam.CameraType = Enum.CameraType.Scriptable
+        kam.CFrame = ctx.kamAsal:Lerp(cf, mulus)
+        kam.FieldOfView = campur(ctx.fovAsal, campur(62, 48, dekat), mulus)
+        local gelap = halus(0.2, 1.2, t)
+        ctx.warna.Brightness = -0.07 * gelap
+        ctx.warna.Contrast = 0.12 * gelap
+        ctx.warna.TintColor = TERANG:Lerp(Color3.fromRGB(220, 200, 255), gelap)
+        ctx.bloom.Intensity = 0.5 + 0.4 * sedot
+    end
+
+    -- ===== Goresan diagonal (vid 1) =====
+    local GELAP, DARAH = Color3.fromRGB(42, 0, 22), Color3.fromRGB(255, 30, 75)
+    local function baji(f, warna, bahan)
+        return {bagian(f, warna, bahan, "WedgePart"), bagian(f, warna, bahan, "WedgePart")}
+    end
+    local function susunGores(ctx)
+        local f = bikin("Folder", {Name = "Gores"}, ctx.folder)
+        local g = {isi = {}, buka = {}, tepi = {}, duri = {}, asap = {}, sabit = {}}
+        for i = 1, 40 do g.isi[i] = baji(f, GELAP, Enum.Material.SmoothPlastic) end
+        for i = 1, 40 do g.buka[i] = baji(f, TERANG) end
+        for i = 1, 40 do g.tepi[i] = bagian(f, DARAH) end
+        for i = 1, 26 do
+            g.duri[i] = {w = baji(f, Color3.fromRGB(75, 0, 30), Enum.Material.SmoothPlastic), x = math.random() * 0.5 + 0.25,
+                s = i % 3 == 0 and -1 or 1, p = 1 + math.random() * 3.5, d = math.random()}
+        end
+        for i = 1, 36 do
+            local o = bagian(f, Color3.fromRGB(22, 4, 24), Enum.Material.SmoothPlastic)
+            o.Shape = Enum.PartType.Ball
+            g.asap[i] = {o = o, x = math.random() * 0.5 + 0.25, y = math.random() * 2 - 1, z = 0.5 + math.random() * 1.6, q = math.random()}
+        end
+        for i = 1, 36 do g.sabit[i] = baji(f, GELAP, Enum.Material.SmoothPlastic) end
+        g.sabitTepi = {}
+        for i = 1, 36 do g.sabitTepi[i] = bagian(f, DARAH) end
+        g.masuk = {}
+        for i = 1, 40 do g.masuk[i] = {p = bagian(f, i % 2 == 0 and TERANG or DARAH),
+            y = math.random() * 9 - 2, z = math.random() * 14 - 7, q = math.random()} end
+        ctx.gores = g
+    end
+
+    local function aturGores(ctx, t, n)
+        local g = ctx.gores
+        local kanan = ATAS:Cross(n).Unit
+        -- sabit besar saat pedang diayun, lalu melesat ke arah goresan
+        local ks = halus(T_TEBAS, T_TEBAS + 0.22, t)
+        local pergi = halus(T_TEBAS + 0.55, T_KENA - 0.05, t)
+        local ada = t >= T_TEBAS and t < T_KENA
+        local pusat = (ctx.awal + ATAS * 2):Lerp(ctx.retak, pergi)
+        local arahF = ctx.F:Dot(kanan) >= 0 and 1 or -1
+        local function busur(x, r)
+            local a = math.rad(campur(165, -35, x * ks))
+            return pusat + kanan * (math.cos(a) * r * arahF) + ATAS * (math.sin(a) * r)
+        end
+        for i = 1, 18 do
+            local x0, x1 = (i - 1) / 18, i / 18
+            local r = 7 * (1 - 0.3 * pergi)
+            local l0, l1 = math.sin(math.pi * x0) * 1.9 * (1 - pergi), math.sin(math.pi * x1) * 1.9 * (1 - pergi)
+            local a0, a1, b0, b1 = busur(x0, r + l0), busur(x1, r + l1), busur(x0, r - l0), busur(x1, r - l1)
+            local tr = ada and 0 or 1
+            segitiga(g.sabit[i * 2 - 1], a0, a1, b0, tr)
+            segitiga(g.sabit[i * 2], a1, b1, b0, tr)
+            ruas(g.sabitTepi[i * 2 - 1], a0, a1, 0.18, tr)
+            ruas(g.sabitTepi[i * 2], b0, b1, 0.18, tr)
+        end
+        -- garis tipis putih -> merah muda -> merah, lalu melebar jadi robekan
+        local k = t - T_KENA
+        local sudut = math.rad(30)
+        local u = kanan * math.cos(sudut) + ATAS * math.sin(sudut)
+        local v = ATAS * math.cos(sudut) - kanan * math.sin(sudut)
+        local skl = ctx.skala or 1
+        local panjang = 56 * skl * halus(0, 0.3, k)
+        local lebar = 0.04 + 0.45 * halus(1.2, 1.8, k) + 0.9 * halus(2.2, 2.9, k) + 1.3 * halus(3.0, 4.6, k)
+            + 1.5 * halus(T_JALAN - T_KENA + 1.4, T_PUTIH - T_KENA, k)
+        lebar *= skl
+        local buka = halus(T_JALAN - T_KENA - 1, T_JALAN - T_KENA, k) -- putih terbuka sebelum dimasuki
+        local warna = TERANG:Lerp(Color3.fromRGB(255, 130, 165), halus(0.6, 0.9, k)):Lerp(DARAH, halus(0.9, 1.2, k))
+        local function titik(x, sisi, l, maju)
+            local bentuk = math.sin(math.pi * x) ^ 0.8
+            local gerigi = 1 + 0.22 * math.noise(x * 19, sisi * 3, math.floor(t * 12) * 0.37) * halus(2.4, 3.4, k)
+            return ctx.retak + u * ((x - 0.5) * panjang) + v * (sisi * l * bentuk * gerigi) + n * maju
+        end
+        for i = 1, 20 do
+            local x0, x1 = (i - 1) / 20, i / 20
+            local tr = k >= 0 and 0 or 1
+            local a0, a1, b0, b1 = titik(x0, 1, lebar, 0), titik(x1, 1, lebar, 0), titik(x0, -1, lebar, 0), titik(x1, -1, lebar, 0)
+            local td = (k >= 1.2) and tr or 1
+            segitiga(g.isi[i * 2 - 1], a0, a1, b0, td)
+            segitiga(g.isi[i * 2], a1, b1, b0, td)
+            g.tepi[i * 2 - 1].Color, g.tepi[i * 2].Color = warna, warna
+            ruas(g.tepi[i * 2 - 1], a0, a1, 0.09 + 0.07 * halus(1, 2, k), tr)
+            ruas(g.tepi[i * 2], b0, b1, 0.09 + 0.07 * halus(1, 2, k), tr)
+            local l = lebar * 0.75 * buka
+            local c0, c1, d0, d1 = titik(x0, 1, l, 0.2), titik(x1, 1, l, 0.2), titik(x0, -1, l, 0.2), titik(x1, -1, l, 0.2)
+            local tb = buka > 0.01 and 0 or 1
+            segitiga(g.buka[i * 2 - 1], c0, c1, d0, tb)
+            segitiga(g.buka[i * 2], c1, d1, d0, tb)
+        end
+        for _, h in ipairs(g.duri) do
+            local m = halus(2.5 + h.d * 1.2, 2.9 + h.d * 1.2, k)
+            local a, b = titik(h.x - 0.018, h.s, lebar * 0.9, 0.1), titik(h.x + 0.018, h.s, lebar * 0.9, 0.1)
+            local ujung = titik(h.x + 0.02, h.s, lebar, 0.1) + v * (h.s * h.p * skl * m) + u * (h.p * skl * 0.35 * m)
+            segitiga(h.w, a, b, ujung, m > 0.02 and 0 or 1)
+        end
+        for _, h in ipairs(g.masuk) do
+            local q = (h.q + t * 1.3) % 1
+            local dari = ctx.retak - ctx.F * (13 * (1 - q)) + (kanan * h.z + ATAS * h.y) * (1 - q * 0.9)
+            ruas(h.p, dari, dari + (ctx.retak - dari) * 0.18, 0.08, (buka > 0.05 and not ctx.skala) and 1 - q or 1)
+        end
+        local asap = halus(3.0, 4.2, k) * (1 - 0.7 * buka)
+        for _, h in ipairs(g.asap) do
+            local naik = (h.q + t * 0.22) % 1
+            h.o.Position = titik(h.x, h.y >= 0 and 1 or -1, lebar, 0.4) + v * (h.y * naik * 2.2) + u * (naik * 1.5)
+            local z = h.z * (0.5 + naik) * asap * skl
+            h.o.Size = Vector3.new(z, z, z)
+            h.o.Transparency = asap > 0.02 and (0.25 + 0.7 * naik) or 1
+        end
+    end
+
+    local function bingkai(ctx)
+        local t = os.clock() - ctx.t0 - PRA
+        local kam = workspace.CurrentCamera
+        if t < 0 then
+            sembunyiAsli(ctx)
+            local tp = t + PRA
+            local dt = math.min(math.max(tp - (ctx.tPra or tp), 0), 1 / 20)
+            ctx.tPra = tp
+            pasangPose(ctx.rangka, CFrame.lookAt(ctx.awal, ctx.awal + ctx.F), lentur(ctx.pegas, poseWaktu(0, 0), dt, tp))
+            tapakkan(ctx.rangka, ctx.lantai)
+            for _, x in ipairs(ctx.pedang) do x.part.CFrame = ctx.tangan.cf * ctx.genggam * x.rel end
+            ctx.jejak.Enabled = false
+            bingkaiPra(ctx, tp, kam)
+            return
+        end
+        if ctx.pra then
+            ctx.pra.f:Destroy()
+            ctx.pra = nil
+            ctx.warna.TintColor = TERANG
+        end
+        if t >= T_JALAN then matikan(ctx) end
+        sembunyiAsli(ctx)
+        -- karakter salinan
+        local s = jarakJalan(t)
+        local q = (s - 0.9) * (2 * math.pi / 4.4)
+        local pos = ctx.awal + ctx.F * s
+        if t > T_JALAN then pos += ATAS * (math.abs(math.cos(q)) * 0.15) end
+        local dt = math.min(math.max(t - (ctx.tLalu or t), 0), 1 / 20)
+        ctx.tLalu = t
+        pasangPose(ctx.rangka, CFrame.lookAt(pos, pos + ctx.F), lentur(ctx.pegas, poseWaktu(t, q), dt, t))
+        tapakkan(ctx.rangka, ctx.lantai)
+        local genggam = ctx.tangan.cf * ctx.genggam
+        -- saat menebas, bilah diluruskan dengan lengan dan dibuat mendatar
+        if ctx.bahu then
+            local lurus = halus(0.3, T_TEBAS - 0.2, t) * (1 - halus(T_KENA + 0.7, T_JALAN, t))
+            local lengan = genggam.Position - ctx.bahu.cf.Position
+            local arah = Vector3.new(lengan.X, lengan.Y * 0.25, lengan.Z)
+            if lurus > 0 and arah.Magnitude > 0.1 then
+                genggam = genggam:Lerp(CFrame.lookAt(genggam.Position, genggam.Position + arah.Unit), lurus)
+            end
+        end
+        for _, p in ipairs(ctx.pedang) do p.part.CFrame = genggam * p.rel end
+        ctx.jejak.Enabled = t >= T_TEBAS - 0.02 and t <= T_TEBAS + 0.28
+        -- badan "lenyap ke dalam cahaya" saat melewati retakan
+        if t > T_JALAN then
+            for _, o in ipairs(ctx.pudar) do
+                local lewat = (o.induk.Position - ctx.retak):Dot(ctx.F)
+                o.obj.Transparency = o.asli + (1 - o.asli) * klem((lewat + 1.4) / 1.8)
+            end
+        end
+        local cf, fov = kameraWaktu(ctx, t, s)
+        -- kamera dibuat halus: mengejar posisi tujuan, tanpa guncangan dan tanpa loncat
+        local k = 1 - math.exp(-dt * 5.5)
+        cf = kam.CFrame:Lerp(cf, k)
+        fov = campur(kam.FieldOfView, fov, k)
+        kam.CameraType = Enum.CameraType.Scriptable
+        kam.CFrame, kam.FieldOfView = cf, fov
+        local n = cf.Position - ctx.retak
+        n = Vector3.new(n.X, 0, n.Z).Unit
+        aturGores(ctx, t, n)
+        aturLayar(ctx.layar, kam, ctx.retak, 0, 0, t)
+        ctx.layar.putih.BackgroundTransparency = 1
+        local gelap = halus(T_KENA + 2.5, T_KENA + 4, t)
+        ctx.warna.Brightness = -0.05 * gelap
+        ctx.warna.TintColor = TERANG:Lerp(Color3.fromRGB(225, 195, 240), gelap)
+        ctx.bloom.Intensity = 0.55
+    end
+
+    local function susun(ctx)
+        local kar, akar = ctx.kar, ctx.akarAsli
+        local hum = kar:FindFirstChildOfClass("Humanoid")
+        local layar = workspace.CurrentCamera.ViewportSize
+        local aspek = layar.X / math.max(layar.Y, 1)
+        local fov = 60
+        local d = JARAK / (math.tan(math.rad(fov / 2)) * aspek)
+        if d > 40 then d, fov = 40, math.deg(2 * math.atan(JARAK / (40 * aspek))) end
+        ctx.d, ctx.fov = math.max(d, 10), fov
+        ctx.dBelakang = 10 * math.max(1, 0.75 / aspek) -- layar tegak: kamera belakang lebih jauh
+
+        ctx.F = pilihArah(akar, kar, ctx.d)
+        ctx.awal = akar.Position
+        -- kalau tombol ditekan saat melompat, adegan tetap di tanah
+        local params = RaycastParams.new()
+        params.FilterType = Enum.RaycastFilterType.Exclude
+        local abaikan = {kar, table.unpack(cariTunggangan(kar))}
+        params.FilterDescendantsInstances = abaikan
+        local tanah = workspace:Raycast(akar.Position, ATAS * -20, params)
+        if tanah then
+            local pinggul = #abaikan > 1 and math.min(hum.HipHeight, 2.2) or hum.HipHeight
+            local tinggiAkar = hum.RigType == Enum.HumanoidRigType.R15 and pinggul + akar.Size.Y / 2 or 3
+            local y = tanah.Position.Y + tinggiAkar
+            if ctx.awal.Y - y > 1 then ctx.awal = Vector3.new(ctx.awal.X, y, ctx.awal.Z) end
+        end
+        ctx.sisi = ATAS:Cross(ctx.F)
+        ctx.fokus = ctx.awal + ctx.F * (JARAK / 2) + ATAS * 0.6
+        ctx.retak = ctx.awal + ctx.F * JARAK + ATAS * 0.6
+
+        -- salinan karakter: dibuat di perangkatmu, jadi pemain lain tidak melihatnya
+        kar.Archivable = true
+        local model = assert(kar:Clone(), "karakter tidak bisa disalin")
+        local hewan = cariTunggangan(kar)
+        if #hewan > 0 then buangTunggangan(model) end
+        local hm = model:FindFirstChildOfClass("Humanoid")
+        if hm then
+            hm.RequiresNeck, hm.BreakJointsOnDeath = false, false
+            hm.DisplayDistanceType = Enum.HumanoidDisplayDistanceType.None
+            hm.HealthDisplayType = Enum.HumanoidHealthDisplayType.AlwaysOff
+            pcall(function() hm.EvaluateStateMachine = false end)
+        end
+        for _, o in ipairs(model:GetDescendants()) do
+            if o:IsA("LuaSourceContainer") or o:IsA("Sound") or o:IsA("Tool") or o:IsA("ForceField")
+                or o:IsA("BillboardGui") or o:IsA("Animator") then
+                o:Destroy()
+            end
+        end
+        ctx.rangka = susunRangka(model, assert(model:FindFirstChild("HumanoidRootPart"), "tidak ada HumanoidRootPart"))
+        for _, o in ipairs(model:GetDescendants()) do
+            if o:IsA("JointInstance") or o:IsA("WeldConstraint") or o:IsA("Constraint") then o:Destroy() end
+        end
+        ctx.pudar = {}
+        for _, o in ipairs(model:GetDescendants()) do
+            if o:IsA("BasePart") then
+                o.Anchored, o.CanCollide, o.CanQuery, o.CanTouch = true, false, false, false
+                o.CastShadow = o.Name ~= "HumanoidRootPart"
+                o.LocalTransparencyModifier = 0
+                table.insert(ctx.pudar, {obj = o, induk = o, asli = o.Transparency})
+            elseif o:IsA("Decal") and o.Parent:IsA("BasePart") then
+                table.insert(ctx.pudar, {obj = o, induk = o.Parent, asli = o.Transparency})
+            end
+        end
+
+        local folder = bikin("Folder", {Name = "SMRetakan"}, nil)
+        ctx.folder = folder
+        model.Parent = folder
+        ctx.pedang, ctx.jejak = buatPedang(folder)
+        for _, p in ipairs(ctx.pedang) do p.part.CastShadow = true end
+        ctx.pegas = {}
+        for _, n in ipairs(ctx.rangka.urutan) do
+            if n.part.Name == "RightUpperArm" or n.part.Name == "Right Arm" then ctx.bahu = n end
+        end
+        pasangPose(ctx.rangka, CFrame.lookAt(ctx.awal, ctx.awal + ctx.F), {})
+        ctx.lantai = dasarKaki(ctx.rangka)
+        if ctx.lantai == math.huge then ctx.lantai = ctx.awal.Y - 3 end
+        for _, p in ipairs(ctx.pedang) do table.insert(ctx.pudar, {obj = p.part, induk = p.part, asli = 0}) end
+        -- letak genggaman di tangan kanan
+        local tangan, titik = ctx.rangka.akar, Vector3.new(1.5, -0.2, -0.5)
+        for _, n in ipairs(ctx.rangka.urutan) do
+            if n.part.Name == "RightHand" then tangan, titik = n, Vector3.new(0, -0.1, 0) break end
+            if n.part.Name == "Right Arm" then tangan, titik = n, Vector3.new(0, -0.9, 0) break end
+        end
+        local balik = tangan.dasar:Inverse()
+        ctx.tangan = tangan
+        ctx.genggam = CFrame.lookAt(titik, titik + balik * Vector3.new(0, -0.3, -1).Unit, balik * ATAS)
+        ctx.retakan = buatRetakan(folder)
+        ctx.gelombang = {}
+        for i = 1, 10 do ctx.gelombang[i] = {duaBaji(folder), duaBaji(folder)} end
+
+        ctx.bloom = bikin("BloomEffect", {Name = "SMRetakan", Intensity = 0.4, Size = 32, Threshold = 1.1}, Lighting)
+        ctx.warna = bikin("ColorCorrectionEffect", {Name = "SMRetakan"}, Lighting)
+        ctx.layar = buatLayar()
+        ctx.layar.putih.BackgroundColor3 = Color3.new(0, 0, 0)
+        ctx.layar.ketuk.Activated:Connect(function() ctx.lewati = true end)
+        sembunyiGui(ctx)
+        if RESPAWN then
+            for _, o in ipairs(kar:GetDescendants()) do
+                if o:IsA("Sound") then o.Volume = 0 end -- suara "mati" tidak merusak adegan
+            end
+        end
+        akar.Anchored = true
+        susunPra(ctx)
+        susunGores(ctx)
+        ctx.t0 = os.clock()
+        folder.Parent = workspace
+        bingkai(ctx)
+    end
+
+    local function bereskan(ctx)
+        if ctx.bersih then return end
+        ctx.bersih = true
+        RunService:UnbindFromRenderStep("SMRetakan")
+        RunService:UnbindFromRenderStep("SMGetar")
+        if ctx.folder then ctx.folder:Destroy() end
+        if ctx.bloom then ctx.bloom:Destroy() end
+        if ctx.warna then ctx.warna:Destroy() end
+        for _, o in ipairs(ctx.gui or {}) do pcall(function() o.Enabled = true end) end
+        for o in pairs(ctx.hewan or {}) do o.LocalTransparencyModifier = 0 end
+        for h, tipe in pairs(ctx.nama) do pcall(function() h.DisplayDistanceType = tipe end) end
+        local k = player.Character
+        if k then
+            for _, o in ipairs(k:GetDescendants()) do
+                if o:IsA("BasePart") or o:IsA("Decal") then o.LocalTransparencyModifier = 0 end
+            end
+        end
+        if not ctx.mati and ctx.akarAsli.Parent then ctx.akarAsli.Anchored = ctx.jangkarAsal end
+        local kam = workspace.CurrentCamera
+        if not ctx.mati then kam.CFrame = ctx.kamAsal end
+        kam.FieldOfView, kam.CameraType = ctx.fovAsal, ctx.tipeAsal
+        local h = ctx.mati and k and k:FindFirstChildOfClass("Humanoid")
+        if h then kam.CameraSubject = h end
+    end
+
+    -- ===== Turun dari langit ke tempat respawn: badai, hujan, lantai basah =====
+    local JATUH = {Root = {-6}, Waist = {10}, Neck = {-18}, RightShoulder = {20, 0, 75}, RightElbow = {25},
+        LeftShoulder = {35, 0, -80}, LeftElbow = {30}, RightHip = {35, 0, 6}, RightKnee = {-65}, RightAnkle = {-20},
+        LeftHip = {-8, 0, -6}, LeftKnee = {-30}, LeftAnkle = {-25}}
+    local DARAT = {Root = {-22}, Waist = {-24}, Neck = {28}, RightShoulder = {-25, 0, 45}, RightElbow = {20},
+        LeftShoulder = {55, 0, -12}, LeftElbow = {35}, RightHip = {92, 0, 10}, RightKnee = {-112}, RightAnkle = {22},
+        LeftHip = {12, 0, -14}, LeftKnee = {-108}, LeftAnkle = {40}}
+    local TEGAK = {Neck = {2}, RightShoulder = {6, 0, 8}, RightElbow = {14}, LeftShoulder = {4, 0, -8}, LeftElbow = {12}}
+    local LAMA_TURUN = {{0, JATUH}, {2.3, JATUH}, {2.75, DARAT}, {3.7, DARAT}, {5.1, TEGAK}, {7, TEGAK}}
+
+    -- ===== Spawn: goresan putih terbuka, karakter melompat keluar, hantaman =====
+    local JURUS = {{0, JATUH}, {1.3, JATUH}, {1.55, DARAT}, {2.7, DARAT}, {3.7, TEGAK}, {5, TEGAK}}
+
+    local function turun(ctx)
+        local batas = os.clock() + 4
+        while not player:HasAppearanceLoaded() and os.clock() < batas do task.wait(0.1) end
+        local kar = player.Character
+        local akar = kar and kar:WaitForChild("HumanoidRootPart", 5)
+        if not akar then return end
+        task.wait(0.3)
+        sembunyiGui(ctx)
+        ctx.lewati = false
+
+        kar.Archivable = true
+        local model = kar:Clone()
+        local hewan = cariTunggangan(kar)
+        if #hewan > 0 then buangTunggangan(model) end
+        for _, o in ipairs(model:GetDescendants()) do
+            if o:IsA("LuaSourceContainer") or o:IsA("Sound") or o:IsA("Tool") or o:IsA("ForceField")
+                or o:IsA("BillboardGui") or o:IsA("Animator") then o:Destroy() end
+        end
+        local hm = model:FindFirstChildOfClass("Humanoid")
+        if hm then
+            hm.RequiresNeck, hm.BreakJointsOnDeath = false, false
+            hm.DisplayDistanceType = Enum.HumanoidDisplayDistanceType.None
+        end
+        local rangka = susunRangka(model, model:FindFirstChild("HumanoidRootPart"))
+        local tampak = {}
+        for _, o in ipairs(model:GetDescendants()) do
+            if o:IsA("JointInstance") or o:IsA("WeldConstraint") or o:IsA("Constraint") then o:Destroy()
+            elseif o:IsA("BasePart") then
+                o.Anchored, o.CanCollide, o.CanQuery, o.CanTouch = true, false, false, false
+                o.LocalTransparencyModifier = 1
+                table.insert(tampak, o)
+            end
+        end
+
+        local maju = Vector3.new(akar.CFrame.LookVector.X, 0, akar.CFrame.LookVector.Z).Unit
+        local samping = ATAS:Cross(maju)
+        local awal = akar.Position
+        if #hewan > 0 then -- sedang menunggang: karakter salinan diturunkan ke tanah
+            local params = RaycastParams.new()
+            params.FilterType = Enum.RaycastFilterType.Exclude
+            params.FilterDescendantsInstances = {kar, table.unpack(hewan)}
+            local bawah = workspace:Raycast(awal, ATAS * -30, params)
+            if bawah then awal = Vector3.new(awal.X, bawah.Position.Y + 3, awal.Z) end
+        end
+        local folder = bikin("Folder", {Name = "SMTurun"}, nil)
+        model.Parent = folder
+        pasangPose(rangka, CFrame.lookAt(awal, awal + maju), {})
+        local lantai = dasarKaki(rangka)
+        if lantai == math.huge then lantai = awal.Y - 3 end
+        local tanah = Vector3.new(awal.X, lantai, awal.Z)
+        local celah = awal - maju * 3 + ATAS * 13
+        local g = {folder = folder, awal = tanah, retak = celah, F = maju, skala = 0.4}
+        susunGores(g)
+
+        local ROSA, UNGUE = Color3.fromRGB(255, 35, 90), Color3.fromRGB(140, 50, 255)
+        local function neon(warna) return bagian(folder, warna) end
+        local cincin, retakTanah, sinar, batu, debu, duri = {}, {}, {}, {}, {}, {}
+        for i = 1, 72 do cincin[i] = neon(i <= 48 and ROSA or UNGUE) end
+        for i = 1, 40 do retakTanah[i] = neon(ROSA) end
+        for i = 1, 48 do sinar[i] = {p = neon(i % 3 == 0 and TERANG or (i % 3 == 1 and ROSA or UNGUE)),
+            d = Vector3.new(math.random() - 0.5, math.random() - 0.5, math.random() - 0.5).Unit, q = math.random()} end
+        for i = 1, 28 do
+            local o = bagian(folder, Color3.fromRGB(45, 30, 40), Enum.Material.Slate)
+            local a = math.random() * 6.28
+            batu[i] = {p = o, d = Vector3.new(math.cos(a), 0, math.sin(a)), v = 6 + math.random() * 12,
+                t = 9 + math.random() * 14, z = 0.25 + math.random() * 0.7}
+        end
+        for i = 1, 24 do
+            local o = bagian(folder, Color3.fromRGB(35, 18, 38), Enum.Material.SmoothPlastic)
+            o.Shape = Enum.PartType.Ball
+            debu[i] = {p = o, a = i / 24 * 6.28, q = math.random()}
+        end
+        for i = 1, 14 do
+            duri[i] = {w = {bagian(folder, Color3.fromRGB(80, 0, 32), Enum.Material.SmoothPlastic, "WedgePart"),
+                bagian(folder, Color3.fromRGB(80, 0, 32), Enum.Material.SmoothPlastic, "WedgePart")},
+                a = i / 14 * 6.28 + math.random() * 0.3, h = 2 + math.random() * 4}
+        end
+        local lampu = neon(ROSA)
+        local cahaya = bikin("PointLight", {Color = ROSA, Range = 24, Brightness = 0}, lampu)
+        lampu.Position = tanah + ATAS * 2
+
+        -- tebasan mendadak: kilatan garis, lalu sabetan melengkung
+        local kilas = {neon(TERANG), neon(ROSA)}
+        local sabet = {}
+        for i = 1, 36 do sabet[i] = neon(i <= 18 and TERANG or ROSA) end
+        local miring = samping * math.cos(math.rad(30)) + ATAS * math.sin(math.rad(30))
+        local tegakLurus = ATAS * math.cos(math.rad(30)) - samping * math.sin(math.rad(30))
+        local bunyiTebas = false
+        local function tebasMendadak(t)
+            local x = klem((t - 0.3) / 0.12)
+            local pudarK = klem((t - 0.45) / 0.3)
+            ruas(kilas[1], celah - miring * 40, celah - miring * 40 + miring * (80 * x), 0.25 * (1 - pudarK) + 0.02,
+                (t > 0.3 and pudarK < 1) and pudarK or 1)
+            ruas(kilas[2], celah - miring * 40, celah - miring * 40 + miring * (80 * x), 0.9 * (1 - pudarK) + 0.02,
+                (t > 0.3 and pudarK < 1) and 0.5 + 0.5 * pudarK or 1)
+            local y = klem((t - 0.38) / 0.18)
+            local habis = klem((t - 0.6) / 0.35)
+            for i = 1, 36 do
+                local n = (i - 1) % 18
+                local r = i <= 18 and 7.5 or 6.6
+                local function titik(m)
+                    local a = math.rad(campur(155, -25, m / 18 * y))
+                    return celah + miring * (math.cos(a) * r * 1.4) + tegakLurus * (math.sin(a) * r * 0.6)
+                end
+                local tebal = math.sin(math.pi * (n + 0.5) / 18) * (i <= 18 and 0.35 or 0.9) * (1 - habis) + 0.02
+                ruas(sabet[i], titik(n), titik(n + 1), tebal, (t > 0.38 and habis < 1) and habis or 1)
+            end
+            if not bunyiTebas and t >= 0.3 then bunyiTebas = true; env.SMSuara.main("sedot") end
+        end
+
+        local kam = workspace.CurrentCamera
+        local pegas, t0, lalu, hantam = {}, os.clock(), 0, false
+        local tinggiBar = ctx.layar.barAtas.Size.Y.Offset
+
+        local function lingkar(dari, n, r, putar, tebal, trans)
+            for i = 1, n do
+                local a0 = putar + (i - 1) / n * 6.2832
+                local a1 = a0 + 6.2832 / n * 0.8
+                ruas(cincin[dari + i], tanah + Vector3.new(math.cos(a0) * r, 0.15, math.sin(a0) * r),
+                    tanah + Vector3.new(math.cos(a1) * r, 0.15, math.sin(a1) * r), tebal, trans)
+            end
+        end
+
+        local function bingkaiSpawn()
+            local t = os.clock() - t0
+            local dt = math.min(t - lalu, 1 / 20)
+            lalu = t
+            sembunyiAsli(ctx)
+            ctx.layar.putih.BackgroundTransparency = 1
+
+            -- goresan: membuka cepat, lalu menutup setelah karakter keluar
+            tebasMendadak(t)
+            local k = t < 0.42 and -2 or (T_JALAN - T_KENA) * halus(0.42, 0.72, t) * (1 - halus(2.0, 2.9, t))
+            if t < 2.9 then aturGores(g, T_KENA + k, maju)
+            elseif g.gores then g.folder:FindFirstChild("Gores"):Destroy(); g.gores = nil end
+
+            -- lompatan keluar: melengkung, cepat di awal
+            local u = klem((t - 0.75) / 0.8)
+            local pos = (celah - ATAS * 1.5):Lerp(awal, u * u) -- jatuh makin cepat
+            for _, o in ipairs(tampak) do o.LocalTransparencyModifier = t > 0.75 and 0 or 1 end
+            pasangPose(rangka, CFrame.lookAt(pos, pos + maju) * CFrame.Angles(math.rad(-18) * math.sin(math.pi * u), 0, 0),
+                lentur(pegas, lintasan(JURUS, t), dt, t))
+            if t > 1.5 then tapakkan(rangka, lantai) end
+
+            if not hantam and t >= 1.55 then
+                hantam = true
+                env.SMSuara.main("ledak")
+            end
+            local x = t - 1.55
+            local lewat = x >= 0
+            local e = 1 - (1 - klem(x / 0.6)) ^ 3
+            -- cincin kejut dan rune
+            lingkar(0, 24, 1 + 17 * e, 0, 0.6 * (1 - e) + 0.03, lewat and klem(x / 0.7) or 1)
+            lingkar(24, 24, 1 + 10 * e, t, 0.3, lewat and klem((x - 0.3) / 1.2) or 1)
+            lingkar(48, 24, 5.5 * halus(0.3, 1.2, t), -t * 1.5, 0.12, klem(halus(3.4, 4.2, t)))
+            -- retakan tanah bercahaya
+            for i = 1, 40 do
+                local arah, n = (i - 1) // 5, (i - 1) % 5
+                local a = arah * 0.785 + math.noise(arah, 0.5) * 0.8
+                local function ttk(m)
+                    local b = a + math.noise(arah * 3, m * 0.9) * 0.7
+                    return tanah + Vector3.new(math.cos(b) * m * 1.8 * e, 0.12, math.sin(b) * m * 1.8 * e)
+                end
+                ruas(retakTanah[i], ttk(n), ttk(n + 1), 0.28 * (1 - n / 6), lewat and klem((x - 1) / 1.2) or 1)
+            end
+            -- energi: tersedot ke goresan sebelum hantaman, menyembur sesudahnya
+            for i, h in ipairs(sinar) do
+                if not lewat then
+                    local q = (h.q + t * 1.6) % 1
+                    local dari = celah + h.d * (12 * (1 - q) + 1)
+                    ruas(h.p, dari, dari - h.d * 1.8, 0.09, t < 1.3 and 1 - q or 1)
+                else
+                    local arah = Vector3.new(h.d.X, math.abs(h.d.Y), h.d.Z)
+                    local jauh = (6 + h.q * 8) * e
+                    ruas(h.p, tanah + arah * jauh, tanah + arah * (jauh + 3.5 * (1 - e) + 0.3), 0.14 * (1 - e) + 0.04,
+                        klem((x - 0.25) / 0.6))
+                end
+            end
+            -- bongkahan terlempar
+            for i, b in ipairs(batu) do
+                if lewat and x < 1.8 then
+                    local y = math.max(b.t * x - 22 * x * x, 0)
+                    b.p.Size = Vector3.new(b.z, b.z, b.z)
+                    b.p.CFrame = CFrame.new(tanah + b.d * (1.5 + b.v * math.min(x, 0.9)) + ATAS * y)
+                        * CFrame.Angles(math.min(x, 0.9) * 9 + i, i, 0)
+                    b.p.Transparency = klem((x - 1.2) / 0.6)
+                else b.p.Transparency = 1 end
+            end
+            -- asap gelap mengepul
+            for _, d in ipairs(debu) do
+                local r = 2 + 8 * e * (0.7 + d.q * 0.5)
+                d.p.Position = tanah + Vector3.new(math.cos(d.a) * r, 0.6 + klem(x) * d.q * 3, math.sin(d.a) * r)
+                local z = 1 + 2.5 * klem(x / 1.4) * (0.6 + d.q)
+                d.p.Size = Vector3.new(z, z, z)
+                d.p.Transparency = lewat and klem(0.3 + x / 1.8) or 1
+            end
+            -- duri merah mencuat lalu tenggelam
+            local tegak = halus(1.55, 1.75, t) * (1 - halus(2.7, 3.4, t))
+            for _, h in ipairs(duri) do
+                local d = Vector3.new(math.cos(h.a), 0, math.sin(h.a))
+                local dasar = tanah + d * 7
+                local sisi = ATAS:Cross(d) * 0.55
+                segitiga(h.w, dasar - sisi, dasar + sisi, dasar + d * 1.5 * tegak + ATAS * h.h * tegak,
+                    tegak > 0.03 and 0 or 1)
+            end
+            cahaya.Brightness = lewat and 6 * math.exp(-x * 2) or 1.5
+
+            -- kamera: depan rendah, mundur saat hantaman, memutar ke belakang karakter
+            local mundur = halus(1.3, 1.9, t)
+            local balik = halus(2.6, 4.7, t)
+            local sudut = math.rad(campur(campur(28, -35, halus(0.2, 2.6, t)), -180, balik))
+            local arah = CFrame.Angles(0, sudut, 0) * maju
+            local jarak = campur(campur(9, 16, mundur), 12.5, balik)
+            local mata = awal + arah * jarak + ATAS * campur(campur(-1.4, 0.2, mundur), 3.5, balik)
+            local lihat = celah:Lerp(rangka.akar.cf.Position + ATAS * 0.8, halus(0.7, 1.4, t))
+            local getar = math.exp(-t * 5) * 0.8 + (lewat and math.exp(-x * 6) * 1.1 or 0) + (t >= 0.38 and math.exp(-(t - 0.38) * 10) * 0.6 or 0)
+            kam.CameraType = Enum.CameraType.Scriptable
+            kam.CFrame = CFrame.lookAt(mata, lihat) * CFrame.new(math.noise(t * 24, 1) * getar, math.noise(t * 24, 8) * getar, 0)
+            kam.FieldOfView = campur(campur(55, 68, mundur), ctx.fovAsal, balik)
+
+            local gelap = halus(0, 0.5, t) * (1 - halus(3.5, 4.6, t))
+            if ctx.warna then
+                ctx.warna.Brightness, ctx.warna.Contrast, ctx.warna.Saturation = -0.08 * gelap, 0.15 * gelap, 0
+                ctx.warna.TintColor = TERANG:Lerp(Color3.fromRGB(225, 200, 250), gelap)
+            end
+        end
+
+        RunService:UnbindFromRenderStep("SMGetar")
+        if ctx.folder then ctx.folder:Destroy() end
+        folder.Parent = workspace
+        local galat
+        RunService:BindToRenderStep("SMTurun", Enum.RenderPriority.Camera.Value + 2, function()
+            local ok, err = pcall(bingkaiSpawn)
+            if not ok then galat = err end
+        end)
+        repeat RunService.RenderStepped:Wait() until os.clock() - t0 >= 4.8 or ctx.lewati or galat or not aktif
+        RunService:UnbindFromRenderStep("SMTurun")
+        folder:Destroy()
+        aturBar(ctx.layar, tinggiBar)
+        if galat then warn("SMutasi spawn:", galat) else ctx.sudahSpawn = true end
+    end
+
+    -- ===== Getaran selagi menunggu respawn (pengganti layar hitam) =====
+    local function getaran(ctx)
+        local kam = workspace.CurrentCamera
+        local cf0, fov0 = kam.CFrame, kam.FieldOfView
+        local s = jarakJalan(T_PUTIH)
+        local mulai, lalu = os.clock(), 0
+        ctx.layar.teks.Visible = false
+        RunService:BindToRenderStep("SMGetar", Enum.RenderPriority.Camera.Value + 2, function()
+            pcall(function()
+                local t = os.clock() - mulai
+                local k = 1 - math.exp(-math.min(t - lalu, 1 / 20) * 5.5)
+                lalu = t
+                sembunyiAsli(ctx)
+                sembunyiGui(ctx) -- GUI yang muncul lagi saat respawn ikut disembunyikan
+                local cf, fov = kameraWaktu(ctx, T_PUTIH, s)
+                cf0, fov0 = cf0:Lerp(cf, k), campur(fov0, fov, k)
+                local kuat = 0.35 + 0.65 * klem(t / 1.5) -- makin lama makin kencang
+                local function acak(n) return math.noise(t * 22, n + 0.37) * kuat end
+                kam.CameraType = Enum.CameraType.Scriptable
+                kam.FieldOfView = fov0
+                kam.CFrame = cf0 * CFrame.new(acak(1) * 0.8, acak(8) * 0.8, 0)
+                    * CFrame.Angles(acak(15) * 0.06, acak(22) * 0.06, acak(29) * 0.08)
+                local n = cf0.Position - ctx.retak
+                aturGores(ctx, T_PUTIH + t, Vector3.new(n.X, 0, n.Z).Unit)
+            end)
+        end)
+    end
+
+    local function jalankan(ctx)
+        RunService:BindToRenderStep("SMRetakan", Enum.RenderPriority.Camera.Value + 1, function()
+            if ctx.galat then return end
+            local ok, err = pcall(bingkai, ctx)
+            if not ok then ctx.galat = err end
+        end)
+        env.SMSuara.main("mulai")
+        local sudah = {}
+        repeat
+            RunService.RenderStepped:Wait()
+            local t = os.clock() - ctx.t0 - PRA
+            if ctx.lewati and t < T_PUTIH - 0.35 then ctx.t0 = os.clock() - PRA - (T_PUTIH - 0.35) end
+            if not sudah.tebas and t >= T_TEBAS then
+                sudah.tebas = true
+                env.SMSuara.main("sedot")
+            end
+            if not sudah.pecah and t >= T_KENA then sudah.pecah = true; env.SMSuara.main("ledak") end
+        until os.clock() - ctx.t0 - PRA >= T_PUTIH or ctx.galat or not aktif or os.clock() - ctx.mulai > 40
+        if ctx.galat then error(ctx.galat, 0) end
+        RunService:UnbindFromRenderStep("SMRetakan")
+        if not aktif then return end
+        matikan(ctx)
+        getaran(ctx)
+        if ctx.mati then
+            local batas = os.clock() + 10
+            repeat
+                task.wait(0.1)
+                local c = player.Character
+            until (c and c ~= ctx.kar and c:FindFirstChild("HumanoidRootPart")) or os.clock() > batas
+            task.wait(0.2)
+        end
+        local okT, errT = pcall(turun, ctx)
+        RunService:UnbindFromRenderStep("SMGetar")
+        RunService:UnbindFromRenderStep("SMTurun")
+        if not okT then warn("SMutasi spawn:", errT) end
+        bereskan(ctx)
+        env.SMSuara.main("selesai")
+        local tinggi = ctx.layar.barAtas.Size.Y.Offset
+        local t1 = os.clock()
+        repeat
+            local k = klem((os.clock() - t1) / 0.4)
+            ctx.layar.putih.BackgroundTransparency = 1
+            aturBar(ctx.layar, tinggi * (1 - k))
+            RunService.RenderStepped:Wait()
+        until k >= 1
+    end
+
+    local sibuk = false
+    local function mainkan()
+        if sibuk then return end
+        local kar = player.Character
+        local hum = kar and kar:FindFirstChildOfClass("Humanoid")
+        local akar = kar and kar:FindFirstChild("HumanoidRootPart")
+        if not hum or not akar or hum.Health <= 0 then return end
+        sibuk, env.SMAdegan = true, true
+        local kam = workspace.CurrentCamera
+        local ctx = {kar = kar, akarAsli = akar, jangkarAsal = akar.Anchored, nama = {}, segar = 0, mulai = os.clock(),
+            kamAsal = kam.CFrame, fovAsal = kam.FieldOfView, tipeAsal = kam.CameraType}
+        local function tamat()
+            local ok, err = pcall(bereskan, ctx)
+            if not ok then warn("SMutasi retakan:", err) end
+            if ctx.layar then ctx.layar.sg:Destroy() end
+            sibuk, env.SMAdegan = false, false
+        end
+        local ok, err = pcall(susun, ctx)
+        if not ok then
+            warn("SMutasi retakan:", err)
+            tamat()
+            return
+        end
+        task.spawn(function()
+            local jalanOk, galat = pcall(jalankan, ctx)
+            if not jalanOk then warn("SMutasi retakan:", galat) end
+            tamat()
+        end)
+    end
+
+    -- kilau pelindung spawn bawaan Roblox disembunyikan (di layarmu)
+    local function tanpaKilau(kar)
+        local function cek(o) if o:IsA("ForceField") then o.Visible = false end end
+        for _, o in ipairs(kar:GetChildren()) do cek(o) end
+        table.insert(koneksi, kar.ChildAdded:Connect(cek))
+    end
+    if player.Character then tanpaKilau(player.Character) end
+    table.insert(koneksi, player.CharacterAdded:Connect(tanpaKilau))
+
+    local sebelumnya = env.SMRespawn
+    env.SMRespawn = function()
+        if env.SMEfekSpawn ~= "retakan" then return sebelumnya() end
+        mainkan()
+    end
+end)()
 
 -- ===== Gelembung saat tombol auto x1-x5 dipencet =====
 tombolTekan.Activated:Connect(function()
